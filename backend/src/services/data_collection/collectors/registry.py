@@ -1,5 +1,5 @@
 from services.data_collection.collectors.game_logs import PlayerGameLogs, TeamGameLogs
-from services.data_collection.collectors.injuries import PlayerInjuries
+from services.data_collection.collectors.injuries import OfficialInjuryReports, PlayerInjuries
 from services.data_collection.collectors.matchups import TeamMatchups
 from services.data_collection.collectors.reference import (
     PlayersInfo,
@@ -27,6 +27,7 @@ COLLECTOR_CLASSES = (
     GameSchedule,
     TeamMatchups,
     PlayerInjuries,
+    OfficialInjuryReports,
 )
 
 

@@ -12,3 +12,4 @@ class Constants:
     ADVANCED_TEAM_SEASON_STATS = "advanced_team_season_stats"
     DRAFT_HISTORY = "draft_history"
     PLAYER_INJURIES = "player_injuries"
+    OFFICIAL_INJURY_REPORTS = "official_injury_reports"
