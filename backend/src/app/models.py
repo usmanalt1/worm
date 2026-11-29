@@ -241,6 +241,31 @@ class PlayerInjury(models.Model):
         ]
 
 
+class OfficialInjuryReport(models.Model):
+    # One row per listed player per published report. A team that has not filed yet is kept
+    # with a blank player_name, because "not submitted" is not the same as "nobody out".
+    report_at = models.DateTimeField()
+    game_date = models.DateField()
+    game_time_et = models.CharField(max_length=5, null=True, blank=True)
+    matchup = models.CharField(max_length=7)
+    team_name = models.CharField(max_length=100)
+    # As printed: "Last, First", and with no spaces at all from late 2025.
+    player_name = models.CharField(max_length=100, blank=True)
+    status = models.CharField(max_length=40)
+    reason = models.TextField(null=True, blank=True)
+    season = models.CharField(max_length=20, null=True, blank=True)
+    run_timestamp = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        db_table = 'official_injury_reports'
+        constraints = [
+            models.UniqueConstraint(
+                fields=["report_at", "game_date", "matchup", "team_name", "player_name"],
+                name="official_injury_reports_unique_row",
+            ),
+        ]
+
+
 class DraftHistory(models.Model):
     # One row per drafted player. A pick is immutable, so this is reference data rather
     # than a per-season snapshot; draft_year is the draft, season the one it fed.

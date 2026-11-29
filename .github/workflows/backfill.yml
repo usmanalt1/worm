@@ -35,6 +35,7 @@ jobs:
       STORAGE: gcs
       PARENT_BUCKET: nba-ua-prod-bucket
       FILE_PATH_PARENT_NAME: nba-ua-prod-bucket
+      INJURY_REPORT_ARCHIVE: gs://nba-ua-prod-injury-report
       GCS_PROJECT_NAME: nba-ua-prod
       GCS_SERVICE_ACCOUNT_JSON: ${{ github.workspace }}/gcp_service_account.json
       DATABASE_URL: ${{ secrets.DATABASE_URL }}

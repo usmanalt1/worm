@@ -26,6 +26,7 @@ var/
 *.egg
 .venv/
 nba_data/
+injury_report_archive/
 
 # Installer logs
 pip-log.txt

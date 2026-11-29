@@ -79,6 +79,9 @@ class DraftHistory(TableModel):
 class PlayerInjury(TableModel):
     unique_fields = ["source_player_id", "collected_date"]
 
+class OfficialInjuryReport(TableModel):
+    unique_fields = ["report_at", "game_date", "matchup", "team_name", "player_name"]
+
 class PlayerAwards(TableModel):
     # month/week because an award can repeat within a season; None for season-level awards.
     unique_fields = ["player_id", "season", "description", "all_nba_team_number", "month", "week"]
@@ -104,6 +107,7 @@ class TableModelFactory:
             "game_schedule": GameSchedule(),
             "draft_history": DraftHistory(),
             "player_injuries": PlayerInjury(),
+            "official_injury_reports": OfficialInjuryReport(),
             "advanced_player_season_stats": AdvancedPlayerSeasonStats(),
             "advanced_team_season_stats": AdvancedTeamSeasonStats(),
             "dim_games": TableModel(),
