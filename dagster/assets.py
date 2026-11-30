@@ -33,7 +33,8 @@ DBT_PROJECT_DIR = REPO_ROOT / "pipeline_nba"
 # pipeline serves nothing rather than yesterday's slate.
 MODEL_CACHE_TTL_SECONDS = 26 * 60 * 60
 
-INJURY_REPORT_MODELS = "stg_nba_official_injury_reports+"
+# The seed is upstream of the reports, so `+` alone leaves it to the nightly to load.
+INJURY_REPORT_MODELS = "injury_name_overrides stg_nba_official_injury_reports+"
 
 
 class NightlyConfig(Config):
