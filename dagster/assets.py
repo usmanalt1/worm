@@ -12,6 +12,7 @@ from typing import Optional
 import django_setup  # noqa: F401  # must come before any backend import
 
 from dagster import AssetExecutionContext, Config, MetadataValue, asset
+from sqlalchemy import text
 
 from seasons import current_season, previous_season
 from services.data_collection.build_data_service import BuildDataService
@@ -19,7 +20,7 @@ from services.data_collection.request import season_types_from_names
 from services.db.db_service import DBService
 from services.ml_model.models.model_trainer import ModelTraner, MODE_LIVE
 from services.ml_model.model_selection import best_strategy
-from services.ml_model.prediction_history import persist_predictions
+from services.ml_model.prediction_history import SOURCE_NIGHTLY, SOURCE_PREGAME, persist_predictions
 from services.ratings.team_strength_service import TeamStrengthService
 from services.redis.redis_client import RedisClient
 from services.redis.redis_key_constants import model_run_cache_key, LAST_RUN
@@ -31,6 +32,8 @@ DBT_PROJECT_DIR = REPO_ROOT / "pipeline_nba"
 # Over one night so a run lives until the next replaces it, under two so a failed
 # pipeline serves nothing rather than yesterday's slate.
 MODEL_CACHE_TTL_SECONDS = 26 * 60 * 60
+
+INJURY_REPORT_MODELS = "stg_nba_official_injury_reports+"
 
 
 class NightlyConfig(Config):
@@ -89,7 +92,7 @@ def _dbt_target(configured: Optional[str]) -> str:
     return configured or os.getenv("DBT_TARGET", "container_postgres")
 
 
-def _dbt_build(context: AssetExecutionContext, target: str) -> dict:
+def _dbt_build(context: AssetExecutionContext, target: str, select: str = None) -> dict:
     """Build the dbt project. `build` not `run`, so a failing test stops downstream models."""
     command = [
         "dbt", "build",
@@ -98,6 +101,8 @@ def _dbt_build(context: AssetExecutionContext, target: str) -> dict:
         "--profiles-dir", os.getenv("DBT_PROFILES_DIR", str(DBT_PROJECT_DIR)),
         "--target", target,
     ]
+    if select:
+        command += ["--select", select]
     context.log.info(f"Running: {' '.join(command)}")
 
     process = subprocess.run(command, cwd=str(DBT_PROJECT_DIR), capture_output=True, text=True)
@@ -143,7 +148,10 @@ def team_strength(context: AssetExecutionContext, dbt_marts: dict) -> dict:
     return {"rows": rows}
 
 
-def _run_one(context: AssetExecutionContext, season: str, season_type: str, strategy: str) -> dict:
+def _run_one(
+    context: AssetExecutionContext, season: str, season_type: str, strategy: str,
+    skip_game_ids: frozenset = frozenset(), source: str = SOURCE_NIGHTLY,
+) -> dict:
     """Train one strategy for one season type, cache it and store its predictions."""
     label = f"{strategy}/{season_type}"
     try:
@@ -158,9 +166,10 @@ def _run_one(context: AssetExecutionContext, season: str, season_type: str, stra
     RedisClient().set(
         model_run_cache_key(strategy, season, season_type), result, ex=MODEL_CACHE_TTL_SECONDS,
     )
+    predictions = result.predictions
     stored = persist_predictions(
         strategy=strategy, season=season, season_type=season_type,
-        predictions=result.predictions,
+        predictions=predictions[~predictions["game_id"].isin(skip_game_ids)], source=source,
     )
 
     for warning in result.warnings or []:
@@ -203,6 +212,13 @@ def live_predictions(
     Stored durably as well as cached: Redis is replaced tomorrow night, leaving
     nothing to grade once games are played.
     """
+    return _predict_upcoming(context, config)
+
+
+def _predict_upcoming(
+    context: AssetExecutionContext, config: NightlyConfig, skip_game_ids: frozenset = frozenset(),
+    source: str = SOURCE_NIGHTLY,
+) -> dict:
     season = _season(config)
     summary = {}
 
@@ -210,6 +226,7 @@ def live_predictions(
         for strategy in config.strategies:
             summary[f"{strategy}/{season_type}"] = _run_one(
                 context, season=season, season_type=season_type, strategy=strategy,
+                skip_game_ids=skip_game_ids, source=source,
             )
 
     last_run = _pick_last_run(
@@ -225,6 +242,59 @@ def live_predictions(
         "last_run": MetadataValue.json(last_run or {}),
     })
     return summary
+
+
+@asset(compute_kind="nba_api")
+def todays_injury_reports(context: AssetExecutionContext) -> dict:
+    """Collect the injury reports published so far today."""
+    result = BuildDataService().build_todays_injury_reports()
+
+    context.add_output_metadata({
+        "run_id": result["run_id"],
+        "tables": MetadataValue.json(result["saved"]),
+        "rows_collected": sum(result["saved"].values()),
+    })
+    return result
+
+
+@asset(compute_kind="postgres")
+def pregame_postgres_tables(context: AssetExecutionContext, todays_injury_reports: dict) -> dict:
+    """Upsert today's reports. Loading nothing is not a failure: the previous report still stands."""
+    run_id = todays_injury_reports["run_id"]
+    loaded = DBService().save(run_id=run_id)
+    if not loaded:
+        context.log.warning(f"Run {run_id} loaded no injury report rows; predicting from those already loaded")
+
+    context.add_output_metadata({"run_id": run_id, "tables": MetadataValue.json(loaded)})
+    return loaded
+
+
+@asset(compute_kind="dbt")
+def injury_report_marts(
+    context: AssetExecutionContext, config: NightlyConfig, pregame_postgres_tables: dict,
+) -> dict:
+    """Rebuild only the injury report models; everything else is as the nightly left it."""
+    return _dbt_build(context, _dbt_target(config.dbt_target), select=INJURY_REPORT_MODELS)
+
+
+@asset(compute_kind="python")
+def pregame_predictions(
+    context: AssetExecutionContext, config: NightlyConfig, injury_report_marts: dict,
+) -> dict:
+    """Re-predict the upcoming slate with today's reports, leaving games past tip-off as stored."""
+    started = _started_game_ids()
+    context.log.info(f"{len(started)} game(s) past tip-off keep their stored prediction")
+    return _predict_upcoming(context, config, skip_game_ids=started, source=SOURCE_PREGAME)
+
+
+def _started_game_ids() -> frozenset:
+    """Games past tip-off. A re-run would predict them identically, but their stored
+    predicted_at must stay before tip."""
+    with DBService().engine.connect() as connection:
+        rows = connection.execute(text(
+            "select distinct game_id from nba_marts.mart_team_game_report_status where tip_at <= now()"
+        ))
+        return frozenset(row.game_id for row in rows)
 
 
 @asset(compute_kind="bigquery")

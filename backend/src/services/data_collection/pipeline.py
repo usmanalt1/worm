@@ -64,11 +64,11 @@ class CollectionPipeline:
             for season_year in request.seasons:
                 if collector.by_season_type:
                     items.extend(
-                        WorkItem(dataset, season_year, season_type, request.as_of)
+                        WorkItem(dataset, season_year, season_type, request.as_of, request.since)
                         for season_type in request.season_types
                     )
                 else:
-                    items.append(WorkItem(dataset, season_year, None, request.as_of))
+                    items.append(WorkItem(dataset, season_year, None, request.as_of, request.since))
 
         ignored = [d for d in datasets if not self.registry[d].by_season_type and self.registry[d].backfillable]
         if len(request.season_types) > 1 and ignored:

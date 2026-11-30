@@ -157,3 +157,45 @@ models:
         data_tests: [not_null]
       - name: margin
         data_tests: [not_null]
+  - name: mart_team_game_report_status
+    config:
+      materialized: table
+      on_schema_change: append_new_columns
+    alias: mart_team_game_report_status
+    description: >
+      One row per team per game in dim_games: the latest official injury report published
+      before cutoff_at, one hour before tip-off, and whether the team had filed on it.
+      Without a tip time the cutoff falls back to var injury_report_cutoff_hour_et
+      (default 4 = 04:00 ET on game day). no_report covers games before the reports start
+      in December 2018, and future games no report lists yet.
+    columns:
+      - name: game_id
+        data_tests: [not_null]
+      - name: team_id
+        data_tests: [not_null]
+      - name: report_status
+        data_tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['submitted', 'not_submitted', 'no_report']
+  - name: mart_game_availability
+    config:
+      materialized: table
+      on_schema_change: append_new_columns
+    alias: mart_game_availability
+    description: >
+      One row per player listed on the report chosen in mart_team_game_report_status, for
+      teams that had filed. For a team that had not filed yet, the Out players from its
+      latest report for an earlier game within injury_report_carry_forward_days (default 7),
+      flagged is_carried_forward. Status Out includes two-way players on G League
+      assignment, which the reason column identifies.
+    columns:
+      - name: game_id
+        data_tests: [not_null]
+      - name: team_id
+        data_tests: [not_null]
+      - name: player_id
+        data_tests: [not_null]
+      - name: status
+        data_tests: [not_null]

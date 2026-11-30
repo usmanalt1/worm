@@ -12,7 +12,9 @@ from app.models import DimGames, ModelPredictionHistory
 
 logger = getLogger(__name__)
 
-UNIQUE_FIELDS = ["strategy", "season", "season_type", "game_id"]
+SOURCE_NIGHTLY = "nightly"
+SOURCE_PREGAME = "pregame"
+UNIQUE_FIELDS = ["strategy", "season", "season_type", "game_id", "source"]
 
 # mirrors api.model_api.PredictionHistoryOutput
 _READ_FIELDS = [
@@ -29,7 +31,10 @@ def _played_game_ids(season: str, season_type: str) -> set:
     )
 
 
-def persist_predictions(strategy: str, season: str, season_type: str, predictions: pd.DataFrame) -> dict:
+def persist_predictions(
+    strategy: str, season: str, season_type: str, predictions: pd.DataFrame,
+    source: str = SOURCE_NIGHTLY,
+) -> dict:
     """Upsert one row per predicted game, skipping played ones: the stored row was
     written before tip-off and overwriting it would be hindsight."""
     if predictions is None or predictions.empty:
@@ -62,6 +67,7 @@ def persist_predictions(strategy: str, season: str, season_type: str, prediction
             home_win_probability=float(record["home_win_probability"]),
             predicted_home_win=bool(record["predicted_home_win"]),
             predicted_at=predicted_at,
+            source=source,
         )
         for record in fresh.to_dict(orient="records")
     ]
@@ -77,18 +83,24 @@ def persist_predictions(strategy: str, season: str, season_type: str, prediction
         batch_size=1000,
     )
 
-    logger.info(f"Persisted {len(rows)} prediction(s) for {strategy}/{season}/{season_type}")
+    logger.info(f"Persisted {len(rows)} {source} prediction(s) for {strategy}/{season}/{season_type}")
     return {"received": len(predictions), "written": len(rows), "skipped_played": skipped}
 
 
-def read_graded(strategy: str, season: str, season_type: str, graded_only: bool = False) -> list:
-    """Stored predictions with `actual_home_win` joined from dim_games, null if unplayed."""
-    stored = list(
-        ModelPredictionHistory.objects
-        .filter(strategy=strategy, season=season, season_type=season_type)
-        .order_by("game_date")
-        .values(*_READ_FIELDS)
+def read_graded(
+    strategy: str, season: str, season_type: str, graded_only: bool = False, source: str = None,
+) -> list:
+    """Stored predictions with `actual_home_win` joined from dim_games, null if unplayed.
+
+    One row per game: the given source's, else whichever was written last.
+    """
+    rows = ModelPredictionHistory.objects.filter(
+        strategy=strategy, season=season, season_type=season_type,
     )
+    if source:
+        rows = rows.filter(source=source)
+    latest = rows.order_by("game_id", "-predicted_at").distinct("game_id").values(*_READ_FIELDS)
+    stored = sorted(latest, key=lambda row: (row["game_date"] is None, row["game_date"]))
     if not stored:
         return []
 

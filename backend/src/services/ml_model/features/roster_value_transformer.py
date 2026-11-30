@@ -13,6 +13,10 @@ TEAM_MINUTES = 240.0
 
 VALUE_COLS = ["player_id", "game_date", "value_pre", "minutes_pre"]
 ROSTER_COLS = ["game_id", "team_id", "game_date", "player_id"]
+AVAILABILITY_KEYS = ["game_id", "team_id", "player_id"]
+
+# Out players went on to play 0.4% of the time and Doubtful 6.3%; Questionable played 53.5%, so stays in.
+UNAVAILABLE_STATUSES = ("Out", "Doubtful")
 
 
 class RosterValueTransformer(TransformerBase):
@@ -23,12 +27,15 @@ class RosterValueTransformer(TransformerBase):
         df_roster_history: pd.DataFrame,
         df_current_roster: pd.DataFrame,
         df_games: pd.DataFrame,
+        df_availability: pd.DataFrame = None,
     ):
+        """df_availability is mart_game_availability; without it every rostered player counts."""
         self.model_df = model_df
         self.df_player_value = df_player_value
         self.df_roster_history = df_roster_history
         self.df_current_roster = df_current_roster
         self.df_games = df_games
+        self.df_availability = df_availability
         self.logger = get_logger(__name__)
 
     def transform(self) -> pd.DataFrame:
@@ -40,7 +47,10 @@ class RosterValueTransformer(TransformerBase):
                 ignore_index=True,
             )
             rated = self._attach_player_value(rosters)
-            model_df = self._merge_differentials(self._team_value(rated), team_schedule)
+            team_value = self._team_value(rated)
+            if self.df_availability is not None:
+                team_value = self._with_availability(rated, team_value)
+            model_df = self._merge_differentials(team_value, team_schedule)
 
             self.logger.info("Transform Apply Roster Value Done...")
         except Exception as e:
@@ -151,19 +161,45 @@ class RosterValueTransformer(TransformerBase):
 
         return team_value[["game_id", "team_id", "roster_value"]]
 
+    def _with_availability(self, rated: pd.DataFrame, team_value: pd.DataFrame) -> pd.DataFrame:
+        """roster_value without the players reported out, and missing_value for what they took with them.
+
+        Rated again from the remaining players rather than subtracted, so the next man up
+        takes the rotation slot an absent starter leaves.
+        """
+        available = self._team_value(self._drop_unavailable(rated))
+        team_value = team_value.merge(available, on=["game_id", "team_id"], how="left", suffixes=("_full", ""))
+        team_value["roster_value"] = team_value["roster_value"].fillna(0)
+        team_value["missing_value"] = team_value["roster_value_full"] - team_value["roster_value"]
+
+        return team_value[["game_id", "team_id", "roster_value", "missing_value"]]
+
+    def _drop_unavailable(self, rated: pd.DataFrame) -> pd.DataFrame:
+        unavailable = self.df_availability.loc[
+            self.df_availability["status"].isin(UNAVAILABLE_STATUSES), AVAILABILITY_KEYS
+        ].drop_duplicates()
+
+        marked = rated.merge(unavailable, on=AVAILABILITY_KEYS, how="left", indicator=True)
+        available = marked[marked["_merge"] == "left_only"].drop(columns="_merge")
+        self.logger.info(f"{len(rated) - len(available)} of {len(rated)} roster slots reported Out or Doubtful")
+
+        return available
+
     def _merge_differentials(self, team_value: pd.DataFrame, team_schedule: pd.DataFrame) -> pd.DataFrame:
         rated = team_schedule.merge(team_value, on=["game_id", "team_id"], how="left")
+        value_cols = [c for c in ("roster_value", "missing_value") if c in team_value.columns]
 
-        home = rated[rated.is_home == 1].drop_duplicates("game_id").set_index("game_id")["roster_value"]
-        away = rated[rated.is_home == 0].drop_duplicates("game_id").set_index("game_id")["roster_value"]
+        home = rated[rated.is_home == 1].drop_duplicates("game_id").set_index("game_id")[value_cols]
+        away = rated[rated.is_home == 0].drop_duplicates("game_id").set_index("game_id")[value_cols]
 
-        diffs = (home - away).reset_index().rename(columns={"roster_value": "diff_roster_value"})
+        diffs = (home - away).add_prefix("diff_").reset_index()
         model_df = self.model_df.merge(diffs, on="game_id", how="left")
 
         # 0 is "no roster edge either way". Dropping instead would delete training games
         # that the box-score and Elo features cover perfectly well.
-        missing = int(model_df["diff_roster_value"].isna().sum())
-        model_df["diff_roster_value"] = model_df["diff_roster_value"].fillna(0)
-        self.logger.info(f"{missing} of {len(model_df)} rows have no roster value, filled with 0")
+        for col in diffs.columns.drop("game_id"):
+            missing = int(model_df[col].isna().sum())
+            model_df[col] = model_df[col].fillna(0)
+            self.logger.info(f"{missing} of {len(model_df)} rows have no {col}, filled with 0")
 
         return model_df

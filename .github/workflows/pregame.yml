@@ -1,0 +1,97 @@
+name: pregame-pipeline
+
+# Cloud Scheduler (infra repo) dispatches this at :15 every hour, 10:15-21:15 America/New_York.
+# The gate stops most runs: the H:15 run re-predicts only if a game tips off between H+1:00
+# and H+2:00, which puts one run after the last report each tip slot's cutoff can use.
+on:
+  workflow_dispatch:
+concurrency:
+  group: nba-pregame
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.window.outputs.run }}
+    env:
+      PGHOST: ${{ secrets.PGHOST }}
+      PGUSER: ${{ secrets.PGUSER }}
+      PGPASSWORD: ${{ secrets.PGPASSWORD }}
+      PGDATABASE: ${{ secrets.PGDATABASE }}
+    steps:
+      - id: window
+        # Fails open: if the database can't answer, run rather than skip a slate.
+        run: |
+          # Anchored to the hour, not now(): a runner that starts a minute late must not
+          # push a 19:00 tip out of the 18:15 run's window.
+          games=$(psql -Atc "
+            select count(distinct game_id) from nba_marts.mart_team_game_report_status
+            where tip_at >= date_trunc('hour', now()) + interval '1 hour'
+              and tip_at < date_trunc('hour', now()) + interval '2 hours'
+          ") || games=""
+          if [ -z "$games" ]; then
+            echo "::warning::Could not read tip-off times; running anyway"
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "$games game(s) tip off next hour"
+            echo "run=$([ "$games" -gt 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          fi
+
+  pregame:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      DAGSTER_HOME: ${{ github.workspace }}/dagster_home
+      DBT_TARGET: neon
+      DBT_PROFILES_DIR: ${{ github.workspace }}/pipeline_nba/ci
+      STORAGE: gcs
+      PARENT_BUCKET: nba-ua-prod-bucket
+      FILE_PATH_PARENT_NAME: nba-ua-prod-bucket
+      INJURY_REPORT_ARCHIVE: gs://nba-ua-prod-injury-report
+      GCS_PROJECT_NAME: nba-ua-prod
+      GCS_SERVICE_ACCOUNT_JSON: ${{ github.workspace }}/gcp_service_account.json
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      REDIS_URL: ${{ secrets.REDIS_URL }}
+      NBA_API_PROXY: ${{ secrets.NBA_PROXY }}
+      NBA_API_REQUIRE_PROXY: "1"
+      DJANGO_SECRET_KEY: ${{ secrets.DJANGO_SECRET_KEY }}
+      JWT_SIGNING_KEY: ${{ secrets.JWT_SIGNING_KEY }}
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LLM_DB_USER: ${{ secrets.LLM_DB_USER }}
+      LLM_DB_PASSWORD: ${{ secrets.LLM_DB_PASSWORD }}
+      PGHOST: ${{ secrets.PGHOST }}
+      PGUSER: ${{ secrets.PGUSER }}
+      PGPASSWORD: ${{ secrets.PGPASSWORD }}
+      PGDATABASE: ${{ secrets.PGDATABASE }}
+      GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          if [ -z "$GCP_SERVICE_ACCOUNT_KEY" ]; then
+            echo "::error::secrets.GCP_SERVICE_ACCOUNT_KEY is empty. Add the service account JSON under Settings > Secrets and variables > Actions, on the Secrets tab at repository level."
+            exit 1
+          fi
+          printf '%s' "$GCP_SERVICE_ACCOUNT_KEY" > "$GCS_SERVICE_ACCOUNT_JSON"
+          python3 -c "import json,os; json.load(open(os.environ['GCS_SERVICE_ACCOUNT_JSON']))"
+        env:
+          GCP_SERVICE_ACCOUNT_KEY: ${{ secrets.GCP_SERVICE_ACCOUNT_KEY }}
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends default-libmysqlclient-dev pkg-config
+      - run: uv sync --frozen
+      - run: mkdir -p "$DAGSTER_HOME"
+      # No migrate: the nightly owns schema changes, and this must not race it.
+      - run: uv run --frozen dagster job execute -f dagster/definitions.py -d dagster -j pregame_pipeline
+      # Failures only: a success email several times a day would bury the nightly's.
+      - name: Email on failure
+        if: failure()
+        continue-on-error: true
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: uv run --frozen python scripts/pipeline_alert.py failure --job pregame_pipeline --run-url "$RUN_URL"

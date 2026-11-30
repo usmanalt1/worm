@@ -45,11 +45,15 @@ def _report(name, y_true, pred, proba) -> dict[str, float]:
 
 
 class ModelTraner(ModelBase):
-    def __init__(self, strategy: str, season: str, season_type: str, mode: str = MODE_BACKTEST):
+    def __init__(
+        self, strategy: str, season: str, season_type: str, mode: str = MODE_BACKTEST,
+        use_injury_reports: bool = True,
+    ):
         """Train `strategy` for `season`/`season_type`.
 
         backtest scores against all of a completed `season`; live trains on its played
-        games and predicts the rest, so metrics come back empty.
+        games and predicts the rest, so metrics come back empty. use_injury_reports=False
+        gives the 26-feature model the injury reports were measured against.
         """
         if strategy not in STRATEGY_REGISTRY:
             raise ValueError(f"Unknown strategy: {strategy}")
@@ -70,6 +74,7 @@ class ModelTraner(ModelBase):
             self.df_teams, self.df_team_strength, self.df_schedule_load,
             self.df_player_value, self.df_roster_history, self.df_current_roster,
         ) = self.load_data()
+        self.df_availability = self.db_service.read("mart_game_availability") if use_injury_reports else None
 
         self.train_season_type = TRAIN_SEASON_TYPE.get(season_type, season_type)
         self._select_frames(all_games, all_team_stats, all_player_stats)
@@ -168,6 +173,7 @@ class ModelTraner(ModelBase):
                 df_roster_history=self.df_roster_history,
                 df_current_roster=self.df_current_roster,
                 df_games=self.df_games,
+                df_availability=self.df_availability,
             ),
         ]
 

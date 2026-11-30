@@ -1,3 +1,9 @@
+with source as (
+    select * from {{ ref('stg_nba_team_logs') }}
+    {% if is_incremental() %}
+    where run_timestamp >= (select coalesce(max(run_timestamp), '1900-01-01') from {{ this }})
+    {% endif %}
+)
 select 
     season_id,
     team_id,
@@ -26,4 +32,4 @@ select
     season,
     {{ season_type_from_season_id('season_id') }} as season_type,
     run_timestamp
-FROM {{ ref('stg_nba_team_logs') }}
+FROM source
