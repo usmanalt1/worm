@@ -51,7 +51,7 @@ class OfficialInjuryReports(Collector):
     def fetch(self, item: WorkItem, deps: dict) -> pd.DataFrame:
         service = OfficialInjuryReportService()
         frames = []
-        for game_day in season_days(item.season_year, until=item.as_of or date.today()):
+        for game_day in season_days(item.season_year, until=item.as_of or date.today(), since=item.since):
             df = service.reports_for_day(game_day)
             if not df.empty:
                 frames.append(df)
@@ -66,8 +66,8 @@ class OfficialInjuryReports(Collector):
         return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
 
 
-def season_days(season_year: str, until: date) -> list:
+def season_days(season_year: str, until: date, since: date = None) -> list:
     start_year = int(season_year[:4])
-    first = date(start_year, SEASON_START_MONTH, 1)
+    first = max(date(start_year, SEASON_START_MONTH, 1), since or date.min)
     last = min(date(start_year + 1, SEASON_START_MONTH, 1) - timedelta(days=1), until)
     return [first + timedelta(days=offset) for offset in range((last - first).days + 1)]

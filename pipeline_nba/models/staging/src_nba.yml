@@ -34,3 +34,5 @@ sources:
         description: "Season-level advanced stats per player (leaguedashplayerstats, MeasureType=Advanced)"
       - name: advanced_team_season_stats
         description: "Season-level advanced stats per team (leaguedashteamstats, MeasureType=Advanced)"
+      - name: official_injury_reports
+        description: "One row per player per official NBA injury report PDF, from 2018-19. A team that has not filed yet is one row with a blank player_name."

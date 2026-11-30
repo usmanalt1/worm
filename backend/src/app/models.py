@@ -644,13 +644,15 @@ class ModelPredictionHistory(models.Model):
     home_win_probability = models.FloatField()
     predicted_home_win = models.BooleanField()
     predicted_at = models.DateTimeField()
+    # nightly or pregame: one row each, so the two can be graded against each other.
+    source = models.CharField(max_length=20, default="nightly")
 
     class Meta:
         db_table = "model_prediction_history"
         constraints = [
             models.UniqueConstraint(
-                fields=["strategy", "season", "season_type", "game_id"],
-                name="prediction_history_unique_strategy_season_game",
+                fields=["strategy", "season", "season_type", "game_id", "source"],
+                name="prediction_history_unique_strategy_season_game_source",
             ),
         ]
         indexes = [
@@ -763,6 +765,24 @@ class MartPlayerValue(models.Model):
     class Meta:
         managed = False
         db_table = '"nba_marts"."mart_player_value"'
+
+
+class MartGameAvailability(models.Model):
+    """Players listed on the official injury report used for each team-game, at the dbt cutoff."""
+    # Composite grain with team_id and player_id, so not actually unique; Django needs a single pk.
+    game_id = models.CharField(max_length=20, primary_key=True)
+    game_date = models.DateField(null=True, blank=True)
+    season = models.CharField(max_length=20, null=True, blank=True)
+    team_id = models.IntegerField()
+    player_id = models.IntegerField()
+    player_name = models.CharField(max_length=100, null=True, blank=True)
+    status = models.CharField(max_length=40)
+    reason = models.TextField(null=True, blank=True)
+    report_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        managed = False
+        db_table = '"nba_marts"."mart_game_availability"'
 
 
 class MartTeamScheduleLoad(models.Model):

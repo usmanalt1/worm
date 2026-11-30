@@ -17,10 +17,14 @@ from assets import (
     backtest_scorecard,
     bigquery_tables,
     dbt_marts,
+    injury_report_marts,
     latest_nba_data,
     live_predictions,
     postgres_raw_tables,
+    pregame_postgres_tables,
+    pregame_predictions,
     team_strength,
+    todays_injury_reports,
 )
 
 # in_process: the assets are sequential, so forking only re-imports Django and sklearn
@@ -43,6 +47,17 @@ backfill_pipeline = define_asset_job(
     ),
     executor_def=in_process_executor,
     description="Re-collect chosen seasons, season types and tables, then rebuild the marts.",
+)
+
+# No schedule here: prod triggers it hourly from Cloud Scheduler via pregame.yml, which
+# skips the run unless a game tips off soon.
+pregame_pipeline = define_asset_job(
+    "pregame_pipeline",
+    selection=AssetSelection.assets(
+        todays_injury_reports, pregame_postgres_tables, injury_report_marts, pregame_predictions,
+    ),
+    executor_def=in_process_executor,
+    description="Collect today's injury reports, rebuild the injury marts, re-predict games not yet started.",
 )
 
 backtest_pipeline = define_asset_job(
@@ -83,8 +98,12 @@ defs = Definitions(
         backfill_nba_data,
         backfill_postgres_tables,
         backfill_dbt_marts,
+        todays_injury_reports,
+        pregame_postgres_tables,
+        injury_report_marts,
+        pregame_predictions,
     ],
-    jobs=[nightly_pipeline, backfill_pipeline, backtest_pipeline],
+    jobs=[nightly_pipeline, backfill_pipeline, backtest_pipeline, pregame_pipeline],
     schedules=[nightly_schedule, backtest_schedule],
     sensors=email_alert_sensors(nightly_pipeline),
 )

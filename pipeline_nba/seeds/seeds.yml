@@ -40,3 +40,17 @@ seeds:
         data_tests: [not_null]
       - name: alt_display_hex
         data_tests: [not_null]
+  - name: injury_name_overrides
+    description: "Official injury report names that the name key cannot match to a player:
+      name changes (Enes Kanter -> Enes Freedom), nicknames (Nicolas -> Nic Claxton) and
+      reordered names (Hansen Yang). Keyed on the player_name_key macro's output."
+    config:
+      column_types:
+        player_name_key: varchar(100)
+        player_id: integer
+        player_name: varchar(100)
+    columns:
+      - name: player_name_key
+        data_tests: [unique, not_null]
+      - name: player_id
+        data_tests: [not_null]

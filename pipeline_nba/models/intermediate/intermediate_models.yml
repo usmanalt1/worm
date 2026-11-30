@@ -16,3 +16,9 @@ models:
       materialized: view
     alias: int_players_rosters
     description: "This view contains information about player rosters, including player details and their associated teams for each season."
+  - name: int_official_injury_report_players
+    # A table, not a view: three models read it and each view read recomputed the matching.
+    config:
+      materialized: table
+    alias: int_official_injury_report_players
+    description: "Official injury report rows matched to game_id, team_id and player_id. player_id is null for a name that matched no player and for a team's 'Not Yet Submitted' row."

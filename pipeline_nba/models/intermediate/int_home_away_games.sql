@@ -22,34 +22,36 @@ WITH sides AS (
     LEFT JOIN {{ ref('stg_nba_game_schedule') }} s ON s.game_id = t.game_id
 ),
 -- Ranked rather than filtered on is_home, so a game whose two logs agree on a side
--- still produces one home and one away row instead of dropping out of the join.
+-- still produces one home and one away row instead of losing its away side.
 ranked AS (
     SELECT
         sides.*,
         ROW_NUMBER() OVER (PARTITION BY game_id ORDER BY is_home DESC, team_id) AS side
     FROM sides
 ),
+-- Pivoted rather than self-joined: a join on the CTE planned as a 157M-row nested loop.
 played AS (
     SELECT
-        h.game_id,
-        h.game_date,
-        h.season_id,
-        h.season,
-        h.team_id           AS home_team_id,
-        h.team_abbreviation AS home_team_abbreviation,
-        h.team_name         AS home_team_name,
-        h.pts               AS home_pts,
-        h.wl                AS home_wl,
-        a.team_id           AS away_team_id,
-        a.team_abbreviation AS away_team_abbreviation,
-        a.team_name         AS away_team_name,
-        a.pts               AS away_pts,
-        a.wl                AS away_wl,
+        game_id,
+        MAX(CASE WHEN side = 1 THEN game_date END)         AS game_date,
+        MAX(CASE WHEN side = 1 THEN season_id END)         AS season_id,
+        MAX(CASE WHEN side = 1 THEN season END)            AS season,
+        MAX(CASE WHEN side = 1 THEN team_id END)           AS home_team_id,
+        MAX(CASE WHEN side = 1 THEN team_abbreviation END) AS home_team_abbreviation,
+        MAX(CASE WHEN side = 1 THEN team_name END)         AS home_team_name,
+        MAX(CASE WHEN side = 1 THEN pts END)               AS home_pts,
+        MAX(CASE WHEN side = 1 THEN wl END)                AS home_wl,
+        MAX(CASE WHEN side = 2 THEN team_id END)           AS away_team_id,
+        MAX(CASE WHEN side = 2 THEN team_abbreviation END) AS away_team_abbreviation,
+        MAX(CASE WHEN side = 2 THEN team_name END)         AS away_team_name,
+        MAX(CASE WHEN side = 2 THEN pts END)               AS away_pts,
+        MAX(CASE WHEN side = 2 THEN wl END)                AS away_wl,
         -- The staging dedup is per team-game, so the two logs can land in different runs.
-        GREATEST(h.run_timestamp, a.run_timestamp) AS run_timestamp
-    FROM ranked h
-    INNER JOIN ranked a ON a.game_id = h.game_id AND a.side = 2
-    WHERE h.side = 1
+        MAX(CASE WHEN side <= 2 THEN run_timestamp END)    AS run_timestamp
+    FROM ranked
+    GROUP BY game_id
+    -- a game with only one team log yet has no away side
+    HAVING COUNT(CASE WHEN side = 2 THEN 1 END) > 0
 ),
 -- Scheduled games with no box score yet; excluded once played, so the real result wins.
 latest_season_id AS (

@@ -66,6 +66,8 @@ class CollectionRequest:
     tables: tuple = ()
     run_id: str = None
     as_of: date = field(default_factory=date.today)
+    # Earliest day a date-walking collector fetches; None walks the whole season, as a backfill does.
+    since: date = None
 
 
 @dataclass(frozen=True)
@@ -76,6 +78,7 @@ class WorkItem:
     season_year: str
     season_type: str = None
     as_of: date = None
+    since: date = None
 
     @property
     def season_id(self) -> str:

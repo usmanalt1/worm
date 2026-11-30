@@ -18,6 +18,7 @@ from services.data_collection.request import (
 from services.data_collection.constants import Constants
 from services.object_storage.service import ObjectStorageService
 from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
 from django.utils import timezone
 from app.models import PlayerAwards
 import logging
@@ -25,6 +26,11 @@ import pandas as pd
 import time
 
 logger = logging.getLogger(__name__)
+
+# Yesterday as well as today: at 04:00 ET yesterday's evening reports, which already list
+# today's games, were published after the previous nightly ran.
+INJURY_REPORT_DAYS_BACK = 1
+ET = ZoneInfo("America/New_York")
 
 class BuildDataService:
     def __init__(self, date = None):
@@ -107,6 +113,25 @@ class BuildDataService:
             seasons=(season_year,), season_types=(REGULAR, PLAYOFFS),
             tables=season_total_tables, run_id=run_id, as_of=today.date(),
         )))
+        saved.update(self.pipeline.run(CollectionRequest(
+            seasons=(season_year,), tables=(Constants.OFFICIAL_INJURY_REPORTS,), run_id=run_id,
+            as_of=today.date(), since=today.date() - timedelta(days=INJURY_REPORT_DAYS_BACK),
+        )))
+
+        return {"run_id": run_id, "season_year": season_year, "saved": saved}
+
+    def build_todays_injury_reports(self, run_id: str = None) -> dict:
+        """Collect today's injury reports so far, for the pre-game run between nightlies."""
+        # ET, not the runner's clock: a 21:15 ET run is already tomorrow in UTC.
+        today = datetime.now(ET).date()
+        season_year = season_year_for(today)
+        run_id = run_id or pd.Timestamp.now().strftime("%Y%m%d%H%M%S")
+        logger.info(f"Collecting injury reports for {today} under run {run_id}")
+
+        saved = self.pipeline.run(CollectionRequest(
+            seasons=(season_year,), tables=(Constants.OFFICIAL_INJURY_REPORTS,), run_id=run_id,
+            as_of=today, since=today,
+        ))
 
         return {"run_id": run_id, "season_year": season_year, "saved": saved}
 
