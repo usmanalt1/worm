@@ -3,6 +3,7 @@ import { Burger, Drawer, UnstyledButton } from '@mantine/core';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import { clearSession } from '../../lib/api';
 import { ColorSchemeToggle } from '../ui/ColorSchemeToggle';
+import { WormLogo } from '../ui/WormLogo';
 import classes from './Masthead.module.css';
 
 const PAGES = [
@@ -49,7 +50,7 @@ export function Masthead() {
     return (
         <header className={classes.masthead}>
             <div className={classes.inner}>
-                <Link to="/" className={classes.wordmark}>The Worm</Link>
+                <Link to="/" className={classes.wordmark}><WormLogo /></Link>
                 <span className={classes.date}>{todayLine()}</span>
                 <span className={classes.spacer} />
 

@@ -12,6 +12,8 @@
   --bad: #c25414;
   --bad-rgb: 194, 84, 20;
   --gold: #a87a00;
+  --ball: #e2702a;
+  --ball-seam: #16191f;
   --strip-bg: #16191f;
   color-scheme: light;
 }
@@ -30,6 +32,8 @@
   --bad: #f0a06a;
   --bad-rgb: 240, 160, 106;
   --gold: #d8b24c;
+  --ball: #ec8a46;
+  --ball-seam: #16191f;
   --strip-bg: #0a0b0d;
   color-scheme: dark;
 }

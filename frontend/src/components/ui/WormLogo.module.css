@@ -1,0 +1,56 @@
+.logo {
+  --logo-height: 54px;
+  display: block;
+  height: var(--logo-height);
+  width: auto;
+  overflow: visible;
+}
+
+/* A softened accent so the body sits behind the lettering; the head keeps the full blue. */
+.body {
+  fill: none;
+  stroke: color-mix(in srgb, var(--accent) 45%, var(--bg));
+  stroke-width: 18;
+  stroke-linecap: round;
+}
+
+/* The page-coloured outline is what makes the worm read as passing behind the letters. */
+.word {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 104px;
+  letter-spacing: -2px;
+  fill: var(--text);
+  stroke: var(--bg);
+  stroke-width: 8;
+  paint-order: stroke;
+}
+
+.hidden {
+  fill: transparent;
+  stroke: transparent;
+}
+
+/* The basketball stands in for the o. */
+.halo {
+  fill: var(--bg);
+}
+
+.ball {
+  fill: var(--ball);
+}
+
+.seams {
+  fill: none;
+  stroke: var(--ball-seam);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+}
+
+.head {
+  fill: var(--accent);
+}
+
+.eye {
+  fill: var(--bg);
+}

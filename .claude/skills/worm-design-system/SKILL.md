@@ -26,11 +26,12 @@ Defined once in `src/index.css`, with a light and a dark value each, switched by
 | Model series, links, good, top-ranked | `--accent` (= `--good`) | #1747c9 | #7aa2ff |
 | Misses, bad, bottom-ranked | `--bad` | #c25414 | #f0a06a |
 | Awards and milestones | `--gold` | #a87a00 | #d8b24c |
+| The logo's basketball only (`WormLogo`) | `--ball` / `--ball-seam` | #e2702a / #16191f | #ec8a46 / #16191f |
 | Scores strip background (dark in both modes) | `--strip-bg` | #16191f | #0a0b0d |
 
 `--good-rgb` and `--bad-rgb` hold the bare channels so shades can carry alpha: `rgba(var(--good-rgb), 0.2)`.
 
-**Colour discipline.** Blue means the model, a link, or "good". Orange means a miss or "bad". Team colour means identity only (see `worm-colour`). Gold is for milestones. Anything else is greyscale. Prefer blue/orange over red/green: it is colour-blind safe.
+**Colour discipline.** Blue means the model, a link, or "good". Orange means a miss or "bad". Team colour means identity only (see `worm-colour`). Gold is for milestones. The logo's orange basketball (`--ball`) is branding, not data, and is never used elsewhere. Anything else is greyscale. Prefer blue/orange over red/green: it is colour-blind safe.
 
 ## Typography
 

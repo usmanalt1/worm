@@ -21,11 +21,9 @@
 }
 
 .wordmark {
-  font-family: var(--serif);
-  font-weight: 700;
-  font-size: 34px;
-  line-height: 1;
-  letter-spacing: -0.02em;
+  display: block;
+  /* The worm's tail hangs below the lettering; this lines the text up with the tagline. */
+  margin-bottom: -10px;
 }
 
 .tagline {
@@ -153,6 +151,10 @@
   }
 
   .wordmark {
-    font-size: 26px;
+    margin-bottom: 0;
+  }
+
+  .wordmark svg {
+    --logo-height: 42px;
   }
 }

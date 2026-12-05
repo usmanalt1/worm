@@ -5,6 +5,7 @@ import { Button, PasswordInput, Stack, TextInput } from '@mantine/core';
 import { loginUser, registerUser } from '../../lib/api';
 import classes from './AuthPage.module.css';
 import { AuthBackdrop } from './AuthBackdrop';
+import { WormLogo } from '../ui/WormLogo';
 
 type AuthMode = 'login' | 'register';
 
@@ -59,7 +60,7 @@ export function AuthPage() {
       <AuthBackdrop />
       <header className={classes.mastheadBar}>
         <div className={classes.masthead}>
-          <span className={classes.wordmark}>The Worm</span>
+          <span className={classes.wordmark}><WormLogo /></span>
           <span className={classes.tagline}>NBA predictions and analytics</span>
         </div>
       </header>

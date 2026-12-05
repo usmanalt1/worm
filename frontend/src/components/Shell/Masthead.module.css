@@ -13,14 +13,9 @@
 }
 
 .wordmark {
-  font-family: var(--serif);
-  font-weight: 700;
-  font-size: 34px;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  color: var(--text);
-  text-decoration: none;
-  white-space: nowrap;
+  display: block;
+  /* The worm's tail hangs below the lettering; this lines the text up with the date and nav. */
+  margin-bottom: -10px;
 }
 
 .date {
@@ -120,7 +115,11 @@
   }
 
   .wordmark {
-    font-size: 26px;
+    margin-bottom: 0;
+  }
+
+  .wordmark svg {
+    --logo-height: 42px;
   }
 
   .nav,
