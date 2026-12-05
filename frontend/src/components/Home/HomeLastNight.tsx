@@ -9,7 +9,6 @@ interface HomeLastNightProps {
     strategy: string | null;
     stats: ModelStats;
     loading: boolean;
-    /** Which games the record is over; through October, the preseason. */
     seasonType?: string | null;
 }
 
@@ -106,7 +105,7 @@ export function HomeLastNight({ index, strategy, stats, loading, seasonType }: H
                         />
                     </div>
 
-                    <HomePredictionRail predictions={night.games} empty="No calls on this date." />
+                    <HomePredictionRail predictions={night.games} empty="No calls on this date." wrap />
                 </>
             )}
         </section>

@@ -42,7 +42,6 @@ export function Home() {
     const modelName = strategy?.replace(/_/g, ' ');
     const typeLabel = upcomingSeasonType === 'preseason' ? 'preseason' : 'season';
 
-    // numbered in render order: the track record section hides itself early in a season
     let section = 0;
     const nextIndex = () => String(++section).padStart(2, '0');
 

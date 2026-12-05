@@ -3,9 +3,9 @@ import { GamesInfo, type LatestGame } from './GamesInfo';
 import { apiFetch } from '../../lib/api';
 import { BoxScore } from './BoxScore';
 import { env } from '../../env';
+import { SimpleGrid } from '@mantine/core';
 
 interface GamesProps {
-  /** null while the caller resolves it, which holds the fetch */
   season?: string | null;
 }
 
@@ -30,7 +30,7 @@ export function Games({ season }: GamesProps = {}) {
   return (
     <>
       <div className="rail">
-        <div style={{ display: 'flex', gap: 14, width: 'max-content' }}>
+        <div className="grid-3-rows">
           {games.map((game, index) => (
             <button
               key={game.game_id ?? index}
