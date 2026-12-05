@@ -3,10 +3,22 @@ import { DataTable, type DataTableSortStatus } from 'mantine-datatable';
 import { cellStyle, header, nameCellStyle, tableProps } from '../DataTable/tableTheme';
 import sortBy from 'lodash/sortBy';
 import type { Prediction } from '../../types/predictions';
-import { Select } from "@mantine/core";
+import { SegmentedControl, Select } from "@mantine/core";
 import { useSearchParams } from 'react-router-dom';
 import { handleSearchParams } from '../Helper/HandleSearchParams';
 import { apiFetch } from '../../lib/api';
+import { parseAwayTeam, shortDate } from '../../utils/predictions';
+
+const RESULT_FILTERS = [
+    { value: 'all', label: 'All' },
+    { value: 'correct', label: 'Correct' },
+    { value: 'incorrect', label: 'Missed' },
+    { value: 'pending', label: 'Not played' },
+];
+
+function confidence(row: Prediction): number {
+    return row.predicted_home_win ? row.home_win_probability : 1 - row.home_win_probability;
+}
 
 
 export function PredictionsTable({ records }: { records: Prediction[]}) {
@@ -52,7 +64,9 @@ export function PredictionsTable({ records }: { records: Prediction[]}) {
 
 
     const sorted = useMemo(() => {
-        const data = sortBy(filtered, sortStatus.columnAccessor);
+        const data = sortStatus.columnAccessor === 'confidence'
+            ? sortBy(filtered, confidence)
+            : sortBy(filtered, sortStatus.columnAccessor);
         return sortStatus.direction === 'desc' ? data.reverse() : data;
     }, [filtered, sortStatus]);
 
@@ -62,31 +76,27 @@ export function PredictionsTable({ records }: { records: Prediction[]}) {
 
 
     return (
-        <div style={{ marginTop: '10px', width: '100%' }}>
-            <div style={{ display: 'flex', gap: "16px", marginBottom: '16px', width: '50%'}}>
-                <Select
-                    style={{ flex: 10, maxWidth: '250px' }}
-                    label="Result"
-                    data={[
-                        { value: 'all', label: 'All' },
-                        { value: 'correct', label: 'Correct only' },
-                        { value: 'incorrect', label: 'Incorrect only' },
-                        { value: 'pending', label: 'Not yet played' },
-                    ]}
+        <div style={{ width: '100%' }}>
+            <div style={{ display: 'flex', gap: 16, alignItems: 'flex-end', flexWrap: 'wrap', marginBottom: 14 }}>
+                <SegmentedControl
+                    aria-label="Filter by result"
+                    data={RESULT_FILTERS}
                     value={resultFilter}
-                    onChange={(v) => handleSearchParamsChange('result_filter', v)}
+                    onChange={(v) => handleSearchParamsChange('result_filter', v === 'all' ? null : v)}
                 />
                 <Select
-                    style={{ flex: 10, maxWidth: '250px' }}
-                    label="Team"
-                    placeholder="Pick a Team"
+                    style={{ width: 240 }}
+                    aria-label="Filter by team"
+                    placeholder="All teams"
                     data={teamOptions}
                     value={selectedTeamParam}
                     onChange={(v) => handleSearchParamsChange('team', v)}
                     searchable
+                    clearable
                 />
+                <span className="label" style={{ marginLeft: 'auto' }}>{sorted.length} games</span>
             </div>
-            <div style={{ width: '100%', height: 500 }}>
+            <div style={{ width: '100%', height: 520 }}>
             <DataTable<Prediction>
                 {...tableProps}
                 idAccessor="game_id"
@@ -94,29 +104,45 @@ export function PredictionsTable({ records }: { records: Prediction[]}) {
                 emptyState={null}
                 columns={[
                     {
-                        accessor: 'game_date', title: header('Date', 'Date the game was played'), width: '15%', sortable: true,
+                        accessor: 'game_date', title: header('Date', 'Date the game was played'), width: 90, sortable: true,
                         cellsStyle: () => cellStyle,
-                        render: (row) => new Date(row.game_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }),
-                    },
-                    { accessor: 'matchup', title: header('Matchup', 'Home team vs away team'), width: '35%', sortable: true, cellsStyle: () => nameCellStyle },
-                    { accessor: 'home_team_name', title: header('Home', 'Home team'), width: '10%', sortable: true, cellsStyle: () => cellStyle },
-                    {
-                        accessor: 'home_win_probability', title: header('Home win', 'Probability the model gave the home team'), width: '10%', sortable: true, textAlign: 'right',
-                        cellsStyle: () => cellStyle,
-                        render: (row) => `${(row.home_win_probability * 100).toFixed(1)}%`,
+                        render: (row) => shortDate(row.game_date),
                     },
                     {
-                        accessor: 'result', title: header('Result', 'Whether the call turned out right'), width: '10%', textAlign: 'right',
+                        accessor: 'matchup', title: header('Game', 'Away team at home team'), sortable: true, cellsStyle: () => cellStyle,
+                        render: (row) => `${parseAwayTeam(row.matchup, row.home_team_name)} @ ${row.home_team_name}`,
+                    },
+                    {
+                        accessor: 'pick', title: header('Pick', 'The side the model backed'), cellsStyle: () => nameCellStyle,
+                        render: (row) => (row.predicted_home_win ? row.home_team_name : parseAwayTeam(row.matchup, row.home_team_name)),
+                    },
+                    {
+                        accessor: 'confidence', title: header('Confidence', 'Probability the model gave its pick'), width: 190, sortable: true,
                         cellsStyle: () => cellStyle,
                         render: (row) => {
-                            // Unplayed games are neither hit nor miss.
+                            const pct = Math.round(confidence(row) * 100);
+                            return (
+                                <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                                    <span aria-hidden style={{ width: 100, height: 8, background: 'var(--track)', display: 'inline-block' }}>
+                                        {/* 50% is a coin flip, so the bar starts there. */}
+                                        <span style={{ display: 'block', height: '100%', width: `${(pct - 50) * 2}%`, background: 'var(--accent)' }} />
+                                    </span>
+                                    {pct}%
+                                </span>
+                            );
+                        },
+                    },
+                    {
+                        accessor: 'result', title: header('Result', 'Whether the call turned out right'), width: 110,
+                        cellsStyle: () => cellStyle,
+                        render: (row) => {
                             if (typeof row.actual_home_win !== 'boolean') {
-                                return <span style={{ color: 'var(--paper-faint)' }}>—</span>;
+                                return <span style={{ color: 'var(--text-3)' }}>Not played</span>;
                             }
                             const correct = row.predicted_home_win === row.actual_home_win;
                             return (
-                                <span style={{ color: correct ? 'var(--win)' : 'var(--lose)', fontWeight: 700 }}>
-                                    {correct ? 'Hit' : 'Miss'}
+                                <span style={{ color: correct ? 'var(--good)' : 'var(--bad)', fontWeight: 600 }}>
+                                    {correct ? 'Correct' : 'Missed'}
                                 </span>
                             );
                         },

@@ -82,14 +82,14 @@ function Legend() {
     return (
         <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 14, marginBottom: 18 }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ width: 14, height: 8, borderRadius: 2, background: 'var(--cold)' }} />
-                <span className="kicker" style={{ color: 'var(--paper-dim)' }}>Below league median</span>
+                <span style={{ width: 14, height: 8, borderRadius: 2, background: 'var(--bad)' }} />
+                <span className="label" style={{ color: 'var(--text-2)' }}>Below league median</span>
             </span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                <span style={{ width: 14, height: 8, borderRadius: 2, background: 'var(--hot)' }} />
-                <span className="kicker" style={{ color: 'var(--paper-dim)' }}>Above</span>
+                <span style={{ width: 14, height: 8, borderRadius: 2, background: 'var(--good)' }} />
+                <span className="label" style={{ color: 'var(--text-2)' }}>Above</span>
             </span>
-            <span className="kicker" style={{ color: 'var(--paper-faint)' }}>
+            <span className="label" style={{ color: 'var(--text-3)' }}>
                 {FACTORS.map(f => `${f.label} ${f.weight}%`).join(' · ')}
             </span>
         </div>
@@ -99,8 +99,8 @@ function Legend() {
 export function FourFactors({ rows, loading, empty }: FourFactorsProps) {
     const teams = useMemo(() => build(rows), [rows]);
 
-    if (loading) return <div style={{ fontSize: 13, color: 'var(--paper-faint)' }}>Loading…</div>;
-    if (teams.length === 0) return <div style={{ fontSize: 13, color: 'var(--paper-faint)' }}>{empty}</div>;
+    if (loading) return <div style={{ fontSize: 13, color: 'var(--text-3)' }}>Loading…</div>;
+    if (teams.length === 0) return <div style={{ fontSize: 13, color: 'var(--text-3)' }}>{empty}</div>;
 
     return (
         <div>
@@ -112,14 +112,14 @@ export function FourFactors({ rows, loading, empty }: FourFactorsProps) {
                             <TeamChip team={team.row.team} />
                             <span
                                 style={{
-                                    fontSize: 13, fontWeight: 600, color: 'var(--paper)',
+                                    fontSize: 13, fontWeight: 600, color: 'var(--text)',
                                     overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
                                 }}
                                 title={team.row.name}
                             >
                                 {team.row.name}
                             </span>
-                            <span className="kicker" style={{ marginLeft: 'auto', flexShrink: 0, color: 'var(--paper-faint)' }}>
+                            <span className="label" style={{ marginLeft: 'auto', flexShrink: 0, color: 'var(--text-3)' }}>
                                 Weakest: {team.weakest.label}
                             </span>
                         </div>

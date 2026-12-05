@@ -36,11 +36,11 @@ export function LeagueTrends({ seasonType, season }: LeagueTrendsProps) {
     const { points, loading } = useLeagueTrends(seasonType);
 
     if (loading) {
-        return <div style={{ fontSize: 13, color: 'var(--paper-faint)' }}>Loading…</div>;
+        return <div style={{ fontSize: 13, color: 'var(--text-3)' }}>Loading…</div>;
     }
     if (points.length === 0) {
         return (
-            <div style={{ fontSize: 13, color: 'var(--paper-faint)' }}>
+            <div style={{ fontSize: 13, color: 'var(--text-3)' }}>
                 No {seasonType} seasons on record yet.
             </div>
         );

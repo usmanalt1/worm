@@ -33,12 +33,12 @@ export function SeasonStandings({ season, seasonType, stageLabel }: SeasonStandi
     }, [rows, sortStatus]);
 
     if (loading) {
-        return <div style={{ fontSize: 13, color: 'var(--paper-faint)', padding: '8px 0' }}>Reading the table…</div>;
+        return <div style={{ fontSize: 13, color: 'var(--text-3)', padding: '8px 0' }}>Reading the table…</div>;
     }
 
     if (records.length === 0) {
         return (
-            <div style={{ fontSize: 13, color: 'var(--paper-faint)', padding: '8px 0' }}>
+            <div style={{ fontSize: 13, color: 'var(--text-3)', padding: '8px 0' }}>
                 No {stageLabel.toLowerCase()} games on record for {season ?? 'this season'} yet.
             </div>
         );

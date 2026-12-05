@@ -7,28 +7,25 @@ import {
 } from '../../lib/metrics';
 
 export const headerStyle = {
-    backgroundColor: 'var(--panel-2)',
-    fontFamily: "'IBM Plex Mono', monospace",
+    backgroundColor: 'var(--bg)',
     fontSize: '12px',
-    fontWeight: 700,
-    textTransform: 'uppercase' as const,
-    letterSpacing: '0.08em',
-    color: 'var(--paper-faint)',
+    fontWeight: 600,
+    color: 'var(--text-3)',
+    borderBottom: '1px solid var(--rule-strong)',
 };
 
 export const cellStyle = {
-    fontFamily: "'IBM Plex Mono', monospace",
     fontSize: '14px',
-    color: 'var(--paper-dim)',
+    color: 'var(--text-2)',
     fontVariantNumeric: 'tabular-nums' as const,
 };
 
-export const nameCellStyle = { ...cellStyle, color: 'var(--paper)', fontWeight: 700 };
+export const nameCellStyle = { ...cellStyle, color: 'var(--text)', fontWeight: 700 };
 
 export const signedCellStyle = (value: number | null) => ({
     ...cellStyle,
-    color: value === null ? 'var(--paper-faint)'
-        : value > 0 ? 'var(--win)' : value < 0 ? 'var(--lose)' : 'var(--paper-faint)',
+    color: value === null ? 'var(--text-3)'
+        : value > 0 ? 'var(--good)' : value < 0 ? 'var(--bad)' : 'var(--text-3)',
 });
 
 export const average = (value: number | null) => (value === null ? '—' : value.toFixed(1));
@@ -40,17 +37,17 @@ export const signed = (value: number | null) =>
 export const percent = (value: number | null) => (value === null ? '—' : `${value.toFixed(1)}%`);
 
 export const tableProps = {
-    withTableBorder: true,
-    striped: true,
+    withTableBorder: false,
+    striped: false,
     highlightOnHover: true,
     borderRadius: 'sm',
     verticalSpacing: 'xs',
     horizontalSpacing: 'md',
-    backgroundColor: 'var(--court)',
-    borderColor: 'var(--line)',
-    rowBorderColor: 'var(--line)',
-    stripedColor: 'var(--panel)',
-    highlightOnHoverColor: 'var(--panel-2)',
+    backgroundColor: 'var(--bg)',
+    borderColor: 'var(--rule)',
+    rowBorderColor: 'var(--rule)',
+    stripedColor: 'var(--surface)',
+    highlightOnHoverColor: 'var(--surface)',
     styles: { header: headerStyle },
 } as const;
 

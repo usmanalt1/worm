@@ -30,13 +30,12 @@ function qualified(players: SeasonPlayerStats[]): SeasonPlayerStats[] {
     );
 }
 
-interface HomeSeasonLeadersProps {
-    index: string;
+interface SeasonLeadersProps {
     /** null holds the fetch while the caller resolves it. */
     season?: string | null;
 }
 
-export function HomeSeasonLeaders({ index, season = null }: HomeSeasonLeadersProps) {
+export function SeasonLeaders({ season = null }: SeasonLeadersProps) {
     const { rows: players, loading: loadingPlayers } = useSeasonPlayerStats(season);
     const { rows: teams, loading: loadingTeams } = useSeasonTeamStats(season);
 
@@ -74,12 +73,11 @@ export function HomeSeasonLeaders({ index, season = null }: HomeSeasonLeadersPro
     return (
         <section style={{ marginBottom: 'var(--section-gap)' }}>
             <SectionHeader
-                index={index}
                 title="Top of the Season"
                 subtitle="Who leads the league as it stands, and who is winning most"
                 meta={
                     season && (
-                        <span className="kicker" style={{ color: 'var(--paper-faint)' }}>
+                        <span className="label" style={{ color: 'var(--text-3)' }}>
                             {season} · {QUALIFY_MINUTES}+ mpg
                         </span>
                     )
@@ -87,7 +85,7 @@ export function HomeSeasonLeaders({ index, season = null }: HomeSeasonLeadersPro
             />
 
             {loading ? (
-                <div style={{ fontSize: 13, color: 'var(--paper-faint)', padding: '8px 0' }}>
+                <div style={{ fontSize: 13, color: 'var(--text-3)', padding: '8px 0' }}>
                     Counting up the season…
                 </div>
             ) : (

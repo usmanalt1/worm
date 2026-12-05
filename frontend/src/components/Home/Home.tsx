@@ -1,101 +1,68 @@
 import { useMemo } from 'react';
-import { Games } from '../ScrollableGames/Games';
-import { HomeHero } from './HomeHero';
-import { HomeHotCold } from './HomeHotCold';
-import { HomeLastNight } from './HomeLastNight';
-import { HomePostseason } from './HomePostseason';
-import { HomeSeasonLeaders } from './HomeSeasonLeaders';
-import { HomeModelPulse } from './HomeModelPulse';
-import { HomePredictionRail } from './HomePredictionRail';
-import { SectionHeader } from '../ui/SectionHeader';
-import { usePredictionHistory } from '../../hooks/usePredictionHistory';
+import { usePredictionHistory } from '../../context/predictionHistoryContext';
+import { useLatestPlayerBoxScores } from '../../hooks/useLatestPlayerBoxScores';
 import { useStatsSeason } from '../../hooks/useStatsSeason';
 import { computeModelStats } from '../../utils/modelStats';
-import { useLatestPlayerBoxScores } from '../../hooks/useLatestPlayerBoxScores';
-import { HomeTopPlayers } from './HomeTopPlayers';
+import { lastSlate, nextSlate } from '../../utils/predictions';
+import { AccuracyChart } from '../ui/AccuracyChart';
+import { StatCard } from '../ui/StatCard';
+import { HomeFindings } from './HomeFindings';
+import { HomeSlate } from './HomeSlate';
+import { HomeStandouts } from './HomeStandouts';
+import { HomeTable } from './HomeTable';
 
-/** Midnight today, so a game being played right now still counts as upcoming. */
-function startOfToday(): number {
-    const now = new Date();
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-}
+const pct = (rate: number | null) => (rate === null ? '—' : `${(rate * 100).toFixed(1)}%`);
+const SEASON_TYPE_LABEL: Record<string, string> = { regular: 'regular-season', playoffs: 'playoff', preseason: 'preseason' };
 
 export function Home() {
-    const {
-        strategy, season, upcomingSeasonType, gradedSeasonType, upcoming, graded, loading,
-    } = usePredictionHistory();
+    const { strategy, gradedSeasonType, upcoming, graded, loading } = usePredictionHistory();
     const stats = useMemo(() => computeModelStats(graded), [graded]);
-
-    const latestPlayerBoxScores = useLatestPlayerBoxScores()
-
-    // not necessarily the season being predicted - see useStatsSeason
     const statsSeason = useStatsSeason();
+    const tonight = useMemo(() => nextSlate(upcoming), [upcoming]);
+    const lastNight = useMemo(() => lastSlate(graded), [graded]);
+    const standouts = useLatestPlayerBoxScores();
 
-    // already unplayed and soonest first, across both season types
-    const nextSlate = useMemo(() => {
-        const today = startOfToday();
-        return upcoming
-            .filter((prediction) => new Date(prediction.game_date).getTime() >= today)
-            .slice(0, 10);
-    }, [upcoming]);
-
-    const modelName = strategy?.replace(/_/g, ' ');
-    const typeLabel = upcomingSeasonType === 'preseason' ? 'preseason' : 'season';
-
-    let section = 0;
-    const nextIndex = () => String(++section).padStart(2, '0');
-
-    const hasTrackRecord = stats.games > 0;
+    const modelName = strategy ? strategy.replace(/_/g, ' ') : 'The model';
+    const streak = stats.currentStreak;
 
     return (
-        <div style={{ width: '100%', maxWidth: 1400, margin: '0 auto', paddingBottom: 60 }}>
-            <HomeHero strategy={strategy} season={season} seasonType={upcomingSeasonType} statsSeason={statsSeason} />
+        <>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 48, marginBottom: 'var(--section-gap)' }}>
+                <article style={{ flex: '999 1 620px', minWidth: 0 }}>
+                    <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent)', marginBottom: 8 }}>How the model is doing</p>
+                    <h1 style={{ margin: 0 }}>The season so far</h1>
+                    <p style={{ fontFamily: 'var(--serif)', fontSize: 19, lineHeight: 1.45, color: 'var(--text-2)', margin: '12px 0 24px', maxWidth: 680 }}>
+                        {stats.games > 0
+                            ? `${modelName[0].toUpperCase()}${modelName.slice(1)} has called ${stats.hits} of ${stats.games} ${SEASON_TYPE_LABEL[gradedSeasonType ?? ''] ?? ''} games right. Its best run is ${stats.bestStreak} in a row.`
+                            : loading ? 'Loading the record…' : 'No graded games yet. Results appear here once the first predictions are played.'}
+                    </p>
 
-            {hasTrackRecord && (
-                <HomeModelPulse
-                    strategy={strategy}
-                    stats={stats}
-                    index={nextIndex()}
-                    seasonType={gradedSeasonType}
-                />
-            )}
+                    {stats.games > 0 && (
+                        <>
+                            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 20, marginBottom: 28 }}>
+                                <StatCard hero tone="brand" label="Season accuracy" value={pct(stats.accuracy)} note={`${stats.hits} right · ${stats.misses} wrong`} />
+                                <StatCard hero label="Last 20 games" value={pct(stats.rollingAccuracy(20))} note="Recent form" />
+                                <StatCard
+                                    hero
+                                    label={streak?.hit ? 'Current run' : 'Current slump'}
+                                    value={streak ? String(streak.length) : '—'}
+                                    tone={streak?.hit ? 'default' : 'lose'}
+                                    note={streak?.hit ? 'Correct in a row' : 'Missed in a row'}
+                                />
+                            </div>
+                            <AccuracyChart graded={stats.graded} />
+                        </>
+                    )}
+                </article>
 
-            <HomeLastNight
-                index={nextIndex()}
-                strategy={strategy}
-                stats={stats}
-                loading={loading}
-                seasonType={gradedSeasonType}
-            />
+                <aside style={{ flex: '1 1 320px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 32 }}>
+                    <HomeSlate tonight={tonight} lastNight={lastNight} loading={loading} />
+                    <HomeStandouts players={standouts} />
+                </aside>
+            </div>
 
-            <section style={{ marginBottom: 'var(--section-gap)' }}>
-                <SectionHeader
-                    index={nextIndex()}
-                    title="Around the League"
-                    subtitle={statsSeason ? `Final scores from the end of ${statsSeason}` : 'Most recent final scores'}
-                />
-                <Games season={statsSeason} />
-            </section>
-
-            <HomeTopPlayers index={nextIndex()} topPlayers={latestPlayerBoxScores} />
-
-            <section style={{ marginBottom: 'var(--section-gap)' }}>
-                <SectionHeader
-                    index={nextIndex()}
-                    title="Next Up"
-                    subtitle={modelName ? `What ${modelName} makes of the ${typeLabel} games still to come` : 'Upcoming predictions'}
-                />
-                <HomePredictionRail
-                    predictions={nextSlate}
-                    empty={loading ? 'Loading predictions…' : 'No upcoming games predicted yet.'}
-                />
-            </section>
-
-            <HomeSeasonLeaders index={nextIndex()} season={statsSeason} />
-
-            <HomeHotCold index={nextIndex()} />
-
-            <HomePostseason index={nextIndex()} />
-        </div>
+            {stats.games > 0 && <HomeFindings stats={stats} />}
+            <HomeTable season={statsSeason} />
+        </>
     );
 }

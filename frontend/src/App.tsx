@@ -3,16 +3,20 @@ import { BrowserRouter as Router, Navigate, Routes, Route, useLocation } from 'r
 import { Analytics } from './components/Analytics/Analytics';
 import { MantineProvider } from '@mantine/core';
 import '@mantine/core/styles.css'; // don't forget this, classic gotcha
-import { Navbar } from './components/Navbar/MatineNavbar';
 import { Home } from './components/Home/Home';
+import { Players } from './components/Players/Players';
+import { Teams } from './components/Teams/Teams';
 import { Predictions } from './components/Predictions/Predictions';
 import { ViewDataPage } from './components/ViewData/ViewDataPage';
-import { theme } from './theme';
+import { cssVariablesResolver, theme } from './theme';
 import { NbaAi } from './components/NbaAi/NbaAi';
 import { AuthPage } from './components/Auth/AuthPage';
 import { clearSession, isAccessTokenExpired } from './lib/api';
 import { ViewDataFiltersProvider } from './components/ViewData/ViewDataFiltersContext';
 import { TeamColoursProvider } from './context/TeamColoursProvider';
+import { PredictionHistoryProvider } from './context/PredictionHistoryProvider';
+import { Masthead } from './components/Shell/Masthead';
+import { ScoresStrip } from './components/Shell/ScoresStrip';
 import classes from './App.module.css';
 
 
@@ -30,6 +34,8 @@ function AppContent() {
     <Routes>
       <Route path="/auth" element={<AuthPage />} />
       <Route path="/" element={<Home />} />
+      <Route path="/teams" element={<Teams />} />
+      <Route path="/players" element={<Players />} />
       <Route path="/view" element={<ViewDataPage />}/>
       <Route path="/predictions" element={<Predictions />} />
       <Route path="/analytics" element={<Analytics />} />
@@ -51,17 +57,18 @@ function AppContent() {
 
   return (
     <TeamColoursProvider>
-      <div className={classes.shell}>
-        <Navbar />
+      <PredictionHistoryProvider>
+        <ScoresStrip />
+        <Masthead />
         <main className={classes.main}>{routes}</main>
-      </div>
+      </PredictionHistoryProvider>
     </TeamColoursProvider>
   );
 }
 
 function App() {
   return (
-    <MantineProvider theme={theme} defaultColorScheme="dark">
+    <MantineProvider theme={theme} cssVariablesResolver={cssVariablesResolver} defaultColorScheme="auto">
       <Router>
         <ViewDataFiltersProvider>
           <AppContent />

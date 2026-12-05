@@ -39,14 +39,13 @@ const signed = (v: number | null) => (v === null || v === undefined ? '—' : `$
 
 const cell: React.CSSProperties = {
     padding: '6px 8px',
-    fontFamily: 'var(--mono)',
     fontSize: 12,
     textAlign: 'right',
     fontVariantNumeric: 'tabular-nums',
-    color: 'var(--paper-dim)',
+    color: 'var(--text-2)',
 };
 
-const headCell: React.CSSProperties = { ...cell, color: 'var(--paper-faint)', fontSize: 11 };
+const headCell: React.CSSProperties = { ...cell, color: 'var(--text-3)', fontSize: 11 };
 
 function TeamTable({ title, points, lines }: { title: string; points: number | null; lines: BoxScoreLine[] }) {
     if (lines.length === 0) return null;
@@ -56,11 +55,11 @@ function TeamTable({ title, points, lines }: { title: string; points: number | n
             <div
                 style={{
                     display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
-                    marginBottom: 8, paddingBottom: 6, borderBottom: '1px solid var(--line)',
+                    marginBottom: 8, paddingBottom: 6, borderBottom: '1px solid var(--rule)',
                 }}
             >
-                <span style={{ fontWeight: 700, color: 'var(--paper)' }}>{title}</span>
-                <span style={{ fontFamily: 'var(--mono)', color: 'var(--paper)' }}>{num(points)}</span>
+                <span style={{ fontWeight: 700, color: 'var(--text)' }}>{title}</span>
+                <span style={{ color: 'var(--text)' }}>{num(points)}</span>
             </div>
             <div style={{ overflowX: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 520 }}>
@@ -75,11 +74,11 @@ function TeamTable({ title, points, lines }: { title: string; points: number | n
                     <tbody>
                         {lines.map(line => (
                             <tr key={line.player_id}>
-                                <td style={{ ...cell, textAlign: 'left', color: 'var(--paper)', whiteSpace: 'nowrap' }}>
+                                <td style={{ ...cell, textAlign: 'left', color: 'var(--text)', whiteSpace: 'nowrap' }}>
                                     {line.player_name ?? '—'}
                                 </td>
                                 <td style={cell}>{num(line.min)}</td>
-                                <td style={{ ...cell, color: 'var(--paper)', fontWeight: 600 }}>{num(line.pts)}</td>
+                                <td style={{ ...cell, color: 'var(--text)', fontWeight: 600 }}>{num(line.pts)}</td>
                                 <td style={cell}>{num(line.reb)}</td>
                                 <td style={cell}>{num(line.ast)}</td>
                                 <td style={cell}>{num(line.stl)}</td>
@@ -129,8 +128,8 @@ export function BoxScore({ gameId, onClose }: { gameId: string | null; onClose: 
             title={game ? `${game.away_team_name} ${num(game.away_pts)} @ ${game.home_team_name} ${num(game.home_pts)} · ${date}` : 'Box score'}
             styles={{ title: { fontWeight: 700 } }}
         >
-            {loading && <div style={{ color: 'var(--paper-faint)', fontSize: 13 }}>Loading box score…</div>}
-            {!loading && !game && <div style={{ color: 'var(--paper-faint)', fontSize: 13 }}>No box score for this game.</div>}
+            {loading && <div style={{ color: 'var(--text-3)', fontSize: 13 }}>Loading box score…</div>}
+            {!loading && !game && <div style={{ color: 'var(--text-3)', fontSize: 13 }}>No box score for this game.</div>}
             {game && (
                 <>
                     <TeamTable

@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useComputedColorScheme } from '@mantine/core';
 import { apiFetch } from '../lib/api';
-import { CLASH_DISTANCE, chipText, rgbDistance } from '../lib/colour';
+import { CLASH_DISTANCE, LIGHT_BG_HEX, chipText, ensureContrast, rgbDistance } from '../lib/colour';
 
 interface TeamColourRow {
     team_id: number;
@@ -42,24 +43,25 @@ function emptyLookups(): Lookups {
     return { byId: new Map(), byAbbr: new Map(), byName: new Map() };
 }
 
-function buildLookups(rows: readonly TeamColourRow[]): Lookups {
+function buildLookups(rows: readonly TeamColourRow[], isLight: boolean): Lookups {
     const lookups = emptyLookups();
+    const readable = (hex: string) => (isLight ? ensureContrast(hex, LIGHT_BG_HEX) : hex);
 
     for (const row of rows) {
-        const colour = row.display_hex;
+        const colour = row.display_hex ? readable(row.display_hex) : null;
         const team: TeamColours = colour
             ? {
                 colour,
-                alt: row.alt_display_hex ?? colour,
+                alt: row.alt_display_hex ? readable(row.alt_display_hex) : colour,
                 text: chipText(colour),
                 abbr: row.abbreviation,
                 name: row.team_name,
                 known: true,
             }
             : {
-                colour: 'var(--panel-2)',
-                alt: 'var(--panel-2)',
-                text: 'var(--paper-dim)',
+                colour: 'var(--surface)',
+                alt: 'var(--surface)',
+                text: 'var(--text-2)',
                 abbr: row.abbreviation,
                 name: row.team_name,
                 known: false,
@@ -100,7 +102,7 @@ function shortLabel(name: string): string {
 
 function unknownSide(key: TeamKey, colour: string): TeamColours {
     const name = typeof key === 'string' && key.trim() ? key.trim() : 'Unknown team';
-    return { colour, alt: colour, text: 'var(--paper)', abbr: shortLabel(name), name, known: false };
+    return { colour, alt: colour, text: 'var(--bg)', abbr: shortLabel(name), name, known: false };
 }
 
 function pairTeams(
@@ -109,8 +111,8 @@ function pairTeams(
     awayKey: TeamKey,
     homeKey: TeamKey,
 ): { away: TeamColours; home: TeamColours } {
-    const homeSide = home ?? unknownSide(homeKey, 'var(--home)');
-    const awaySide = away ?? unknownSide(awayKey, 'var(--away)');
+    const homeSide = home ?? unknownSide(homeKey, 'var(--accent)');
+    const awaySide = away ?? unknownSide(awayKey, 'var(--text-3)');
 
     // Only the away side moves, so home always looks like itself.
     if (away && home && rgbDistance(away.colour, home.colour) < CLASH_DISTANCE) {
@@ -135,7 +137,8 @@ export function TeamColoursProvider({ children }: { children: ReactNode }) {
         return () => { cancelled = true; };
     }, []);
 
-    const lookups = useMemo(() => buildLookups(rows), [rows]);
+    const isLight = useComputedColorScheme('light') === 'light';
+    const lookups = useMemo(() => buildLookups(rows, isLight), [rows, isLight]);
 
     return <TeamColoursContext.Provider value={lookups}>{children}</TeamColoursContext.Provider>;
 }

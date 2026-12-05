@@ -92,7 +92,7 @@ function inline(text: string): ReactNode[] {
         const key = `${match.index}-${raw.length}`;
 
         if (bold) nodes.push(<strong key={key} style={{ fontWeight: 600 }}>{bold}</strong>);
-        else if (italic) nodes.push(<em key={key} style={{ color: 'var(--paper-dim)' }}>{italic}</em>);
+        else if (italic) nodes.push(<em key={key} style={{ color: 'var(--text-2)' }}>{italic}</em>);
         else nodes.push(<code key={key}>{code}</code>);
 
         last = match.index + raw.length;
@@ -107,24 +107,22 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
     const cell = (index: number): CSSProperties => ({
         padding: '9px 12px',
         textAlign: index === 0 ? 'left' : 'right',
-        fontFamily: index === 0 ? 'inherit' : 'var(--mono)',
         fontVariantNumeric: index === 0 ? 'normal' : 'tabular-nums',
     });
 
     return (
-        <div style={{ overflowX: 'auto', border: '1px solid var(--line)', borderRadius: 4, margin: '12px 0' }}>
+        <div style={{ overflowX: 'auto', border: '1px solid var(--rule)', borderRadius: 4, margin: '12px 0' }}>
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13 }}>
                 <thead>
                     <tr>
                         {head.map((heading, column) => (
                             <th
                                 key={column}
-                                className="kicker"
+                                className="label"
                                 style={{
                                     ...cell(column),
-                                    fontFamily: 'var(--mono)',
-                                    background: 'var(--panel-2)',
-                                    borderBottom: '1px solid var(--line)',
+                                    background: 'var(--track)',
+                                    borderBottom: '1px solid var(--rule)',
                                     whiteSpace: 'nowrap',
                                 }}
                             >
@@ -141,8 +139,8 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
                                     key={column}
                                     style={{
                                         ...cell(column),
-                                        color: 'var(--paper)',
-                                        borderBottom: index === rows.length - 1 ? 'none' : '1px solid var(--line)',
+                                        color: 'var(--text)',
+                                        borderBottom: index === rows.length - 1 ? 'none' : '1px solid var(--rule)',
                                     }}
                                 >
                                     {inline(value)}
@@ -157,22 +155,20 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
 }
 
 /** Only what the LLM emits; anything else falls through as plain text. */
-export function Markdown({ source }: { source: string }) {
+export function Markdown({ source, fontSize = 14 }: { source: string; fontSize?: number }) {
     const blocks = parseBlocks(source ?? '');
 
     return (
-        <div style={{ fontSize: 14, color: 'var(--paper)', lineHeight: 1.5 }}>
+        <div style={{ fontSize, color: 'var(--text)', lineHeight: 1.55 }}>
             {blocks.map((block, index) => {
                 if (block.kind === 'heading') {
                     return (
                         <div
                             key={index}
                             style={{
-                                fontFamily: 'var(--heading)',
+                                fontFamily: 'var(--serif)',
                                 fontWeight: 600,
-                                fontSize: block.level <= 2 ? 15 : 13,
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.01em',
+                                fontSize: block.level <= 2 ? 18 : 15,
                                 margin: index === 0 ? '0 0 10px' : '18px 0 10px',
                             }}
                         >

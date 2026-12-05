@@ -29,12 +29,12 @@ export function AdvancedPlayerTable({ rows = [] }: { rows: SeasonAdvancedPlayerS
                 { accessor: 'player_name', title: header('Player', 'Player name'), sortable: true, width: 190, cellsStyle: () => nameCellStyle },
                 {
                     accessor: 'team_abbreviation', title: header('Team', 'Team the player finished the season with'), sortable: true, width: 80,
-                    cellsStyle: () => ({ ...cellStyle, color: 'var(--paper-dim)' }),
+                    cellsStyle: () => ({ ...cellStyle, color: 'var(--text-2)' }),
                     render: ({ team_abbreviation }) => team_abbreviation ?? '—',
                 },
                 {
                     accessor: 'position', title: header('Pos', 'Listed position: G guard, F forward, C center'), sortable: true, width: 70,
-                    cellsStyle: () => ({ ...cellStyle, color: 'var(--paper-faint)' }),
+                    cellsStyle: () => ({ ...cellStyle, color: 'var(--text-3)' }),
                     render: ({ position }) => position ?? '—',
                 },
                 ...advancedColumns<SeasonAdvancedPlayerStats>(),

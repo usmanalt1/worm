@@ -1,87 +1,41 @@
 ---
 name: worm-colour
-description: How to add colour to the Worm NBA app — real team colours (dbt seed through to a React provider and TeamChip), percentile and diverging data scales, gold for milestones, and the team-washed hero. Use whenever implementing or extending the colour pass, touching how teams are shown (chips, prediction bars, game cards, leaderboards, standings), shading tables or stats by rank, building hot/cold or plus/minus visuals, or when the user says the site looks flat, vanilla, or wants more colour. Works alongside worm-design-system, which still owns layout and type; this skill overrides its "one orange thing" rule for team and data colour.
+description: How colour carries meaning in the Worm NBA app — real team colours (dbt seed → API → TeamColoursProvider → TeamChip), rank/percentile shading, diverging good/bad scales, gold for milestones, and keeping all of it readable in both light and dark mode. Use whenever showing a team, shading a table or stat by rank, building hot/cold or plus/minus visuals, touching lib/colour.ts or TeamColoursProvider, or when a colour looks wrong in one of the two modes. Works with worm-design-system, which owns the tokens.
 ---
 
-# Worm colour pass
+# Worm colour
 
-The app used to put all its colour into brand orange on grey, which read as vanilla. This pass adds colour that *means something*, in three layers:
+Colour in this app has exactly four jobs, and each colour does one of them:
 
-1. **Team colour.** Identity: who is this player or team?
-2. **Data colour.** Judgement: is this number good or bad, hot or cold?
-3. **Gold.** Moments: awards, milestones, season highs.
+1. **Judgement**: blue `--good` means good, top-ranked, or a correct call. Orange `--bad` means bad, bottom-ranked, or a miss.
+2. **The model**: `--accent`, the same blue, for the model's series, links and the "look here" element.
+3. **Identity**: team colours, from the API, for chips, swatches and matchup fills.
+4. **Milestones**: `--gold` for awards, triple-doubles, season highs and 10+ streaks. Solid badge, never in charts.
 
-Brand orange stays the brand: one per section, for "look here". Team and data colour don't count against that limit, but each use must encode something, never decorate.
+Everything else is greyscale from the tokens. If a colour isn't doing one of these jobs, remove it.
 
-`assets/colour-study.html` is the approved visual target, with a Current / With colour toggle. Open it before starting and match it.
+## Data colour
 
-## Rules
+- **Rank / percentile shading** (`shade()` in `lib/colour.ts`): no fill between the 42.5th and 57.5th percentile. Outside that band, alpha ramps from 0.08 to 0.32, blue above and orange below. It uses `rgba(var(--good-rgb), α)` so the shade follows light/dark mode. Compute percentiles against the full qualified league for the season (the min-games rule in `worm-analytics`), never just the rows on screen.
+- **Lower-is-better stats** (TOV, DRtg, losses) invert before shading, so blue always means good.
+- **Diverging values** (form delta, plus/minus, model-vs-market): `divergingColour()`, which returns blue for up and orange for down, with the bar direction and the +/− sign also carrying the meaning.
+- **Legend:** every shaded table says what the shading means in one line above it ("Shaded by league rank: blue is top ten, orange is bottom ten").
+- **Never by hue alone:** the number, the sign, or the bar length must also tell the story.
 
-**Team colour**
-- Always use `display_hex` from the seed, never raw `primary_hex`. Primaries like Nuggets navy or Bucks green vanish on `--panel`. Every display and alt colour passes 3:1 against `--panel`, as checked by `scripts/check_contrast.py`.
-- Allowed places: chips, bar and probability fills, 2–3px left rules on cards, leaderboard tracks (≤ 14% wash, 26% for the leader), the hero wash, and lightly tinted big abbreviations.
-- Not allowed: body text, panel backgrounds above ~14% wash, and data scales. Team colour never says good or bad.
-- **Matchups:** when two teams sit side by side (prediction bars, game cards, hero), switch the *away* team to `alt_display_hex` if the two display colours are within RGB distance 45. The league is mostly red and blue, so this fires constantly. Route every matchup through `teamPair()` (below) so it's handled in one place.
-- **Unknown team** (missing from the seed, or a name mismatch): fall back to `--away`/`--home` in matchups, and to a `--panel-2` chip with `--paper-dim` text elsewhere. Never crash or render a blank chip.
-- Chip text is `--ink` when the colour's relative luminance is > 0.5, otherwise white.
+## Team colour
 
-**Data colour**
-- **Diverging scale** for anything with a meaningful middle: form delta vs season, plus/minus, percentile vs league median. Cold = `--cold` (#3e8ede), hot = `--hot` (#e8622c), and the middle is transparent.
-- **Percentile shading:** no fill between the 42.5th and 57.5th percentile. Outside that band, alpha scales from 0.08 to 0.5 at the extremes. Compute percentiles against the *full qualified league* for that season (using the minimum-games rule from `worm-analytics`), never just the rows on screen.
-- **Lower-is-better stats** (TOV, DRtg, losses) invert before shading, so orange always means good.
-- **Legend:** every shaded table or chart shows the ramp legend (Bottom → Top).
-- **Not by hue alone:** the number, the +/− sign, or the bar direction must also carry the meaning.
+- Source: `display_hex` / `alt_display_hex` from `pipeline_nba/seeds/team_colours.csv` via `GET /api/nba/db/team_colours`, joined client-side through `TeamColoursProvider`. Look teams up by id, abbreviation, or normalised name.
+- **Both modes.** The seed colours are tuned for dark mode: all pass 3:1 against the dark background. On white, 25 of the 60 fail (Spurs silver, Nuggets/Pacers gold, Grizzlies blue, most alts). So in light mode the provider runs every team colour through `ensureContrast(hex, LIGHT_BG)`, which darkens it until it reaches 3:1. Don't add separate light columns to the seed.
+- **Allowed:** chips, small swatches beside a name, probability-bar fills, a 3–4px left rule on a table row, lightly tinted tracks (≤ 14%).
+- **Not allowed:** body text, large backgrounds, data scales. Team colour never says good or bad.
+- **Matchups:** two teams side by side always go through `useTeamPair()`. It swaps the away side to its alt colour when the two are within RGB distance 45, and falls back to `--home`/`--away` for unknown teams.
+- **Chip text:** `chipText(hex)` picks `--on-colour-dark` or `--on-colour-light`. These two tokens don't flip with the colour scheme, because the chip fill doesn't flip either.
+- **Unknown team:** a neutral `--surface` chip with `--text-2` text. Never crash or render a blank chip.
 
-**Gold (`--gold`)**
-- Only for awards (Player of the Week/Month), triple-doubles, season or career highs, and streak milestones (10+).
-- Render it as a solid badge with `--ink` text. It never appears in charts.
+## Checks
 
-## Implementation order
-
-Do these in order. Each step is shippable on its own.
-
-### 1. Seed and model (pipeline)
-
-1. Copy `assets/team_colours.csv` to `pipeline_nba/seeds/team_colours.csv`. The `seeds/` dir doesn't exist yet, but `seed-paths` is already set in `dbt_project.yml`.
-2. Add `seeds/seeds.yml` with column types (`team_id` int, hex columns varchar) and tests: `unique` + `not_null` on `team_id` and `abbreviation`, and `not_null` on `display_hex` and `alt_display_hex`.
-3. Left join the seed into `dim_teams` on `team_id`, adding `display_hex` and `alt_display_hex`.
-4. Add both fields (nullable) to the `DimTeams` Django model.
-5. Run `python .claude/skills/worm-colour/scripts/check_contrast.py pipeline_nba/seeds/team_colours.csv`. It must exit 0 (no contrast failures, and no clash the alt swap can't fix). Re-run it whenever a colour changes. The Jazz rebranded in 2025, so verify their row first.
-
-### 2. API
-
-- Add `GET /api/nba/db/team_colours` returning `[{team_id, abbreviation, team_name, display_hex, alt_display_hex}]` for the latest season. Cache it in Redis with a long TTL, since it changes about once a year.
-- Don't bolt colours onto every endpoint. The frontend joins client-side.
-
-### 3. Frontend foundation
-
-- **`index.css`:** add `--hot: #e8622c; --cold: #3e8ede;`, with a comment that team colours come from the API, not tokens.
-- **`src/lib/colour.ts`:**
-  - `percentile(value, population, { lowerIsBetter })` → 0..1
-  - `shade(p)` → rgba string or `'transparent'`, per the rules above
-  - `diverging(delta, maxAbs)` → `{ side: 'up' | 'down', widthPct }`
-  - `rgbDistance(a, b)`, `chipText(hex)`
-- **`src/context/TeamColoursProvider.tsx`:** fetch once inside the authenticated shell, and build lookups by `team_id`, `abbreviation`, **and** normalised `team_name`. Many endpoints only return `home_team_name`/`away_team_name`, so the name lookup is essential. Expose:
-  - `useTeam(key)` → `{ colour, alt, text, abbr, name } | null`
-  - `teamPair(awayKey, homeKey)` → `{ away, home }`, with the clash swap and fallbacks applied
-- **`src/components/ui/TeamChip.tsx`:** 30×20px, 2px radius, mono 700 10px abbreviation, `title` = full name, with the neutral fallback for unknown teams. Every team mention in the app should eventually render one.
-
-### 4. Apply, highest impact first
-
-1. **`PredictionBar`:** add chips and team-coloured fills via `teamPair`.
-2. **`GamesInfo`:** chips replace the coloured dots.
-3. **`Leaderboard`:** add an optional `teamKey` on `LeaderboardRow`, which switches the track to the team wash. The leader gets the stronger wash and a 2px team rule. Rows without a `teamKey` keep today's orange behaviour.
-4. **Hero:** feature the closest call on tonight's slate. Use a two-team gradient (`color-mix` 42% → 10% from each edge into `--ink`) and faint court lines (SVG at 7% paper opacity). Copy the structure from the colour study.
-5. **Hot & cold / form views:** diverging bars from `diverging()`.
-6. **Data tables** (`ViewData`, `TeamDataTable`, `AdvancedDataTable`): add percentile cell shading via mantine-datatable's per-column `cellsStyle`, with the legend under the table. Put it behind a toggle, off by default on very wide tables.
-7. **Standouts and awards:** gold badges.
-
-## Checks before calling it done
-
-- [ ] `check_contrast.py` exits 0.
-- [ ] Every matchup goes through `teamPair` (grep matchup components for `var(--home)` / `var(--away)`).
-- [ ] No hex literals in components. Team colours come from the provider, and data colours from `lib/colour.ts` or tokens.
-- [ ] Shaded views have a legend, and lower-is-better stats are inverted.
-- [ ] An unknown team renders a neutral chip, not an error.
-- [ ] Brand orange is still at most one emphasis per section.
-- [ ] Side by side with `assets/colour-study.html`, the page isn't louder than the study. If it is, pull the washes back.
+- [ ] `python .claude/skills/worm-colour/scripts/check_contrast.py pipeline_nba/seeds/team_colours.csv` exits 0. It checks the dark background and the alt-swap clashes. Light mode is covered at runtime by `ensureContrast`.
+- [ ] Every matchup goes through `useTeamPair`.
+- [ ] No hex/rgba literals in components. Colours come from tokens, `lib/colour.ts`, or the provider.
+- [ ] Shaded views have a legend line, and lower-is-better stats are inverted.
+- [ ] Looked at in both light and dark mode.

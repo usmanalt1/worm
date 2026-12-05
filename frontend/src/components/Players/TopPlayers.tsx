@@ -4,32 +4,30 @@ import { PlayerHeadShots } from '../ui/PlayerHeadShots';
 import { SectionHeader } from '../ui/SectionHeader';
 
 interface TopPlayersProps {
-    index: string;
     topPlayers: PlayerOption[];
 }
 
 function Stat({ label, value }: { label: string; value: number }) {
     return (
         <div style={{ textAlign: 'center' }}>
-            <div className="kicker" style={{ color: 'var(--paper-faint)' }}>{label}</div>
-            <div style={{ fontFamily: 'var(--mono)', fontVariantNumeric: 'tabular-nums', fontSize: 15 }}>
+            <div className="label" style={{ color: 'var(--text-3)' }}>{label}</div>
+            <div style={{ fontVariantNumeric: 'tabular-nums', fontSize: 15 }}>
                 {value}
             </div>
         </div>
     );
 }
 
-export function HomeTopPlayers({ index, topPlayers }: TopPlayersProps) {
+export function TopPlayers({ topPlayers }: TopPlayersProps) {
     return (
         <section style={{ marginBottom: 'var(--section-gap)' }}>
             <SectionHeader
-                index={index}
                 title="Top Performers"
                 subtitle="Who put up the biggest numbers on the most recent slate"
             />
 
             {topPlayers.length === 0 ? (
-                <div style={{ fontSize: 13, color: 'var(--paper-faint)', padding: '8px 0' }}>
+                <div style={{ fontSize: 13, color: 'var(--text-3)', padding: '8px 0' }}>
                     No top players available.
                 </div>
             ) : (
@@ -47,12 +45,12 @@ export function HomeTopPlayers({ index, topPlayers }: TopPlayersProps) {
                                     gap: 10,
                                 }}
                             >
-                                <PlayerHeadShots playerId={player.player_id} />
+                                <PlayerHeadShots playerId={player.player_id} name={player.player_name} />
 
                                 <div style={{ alignSelf: 'stretch', textAlign: 'center', minWidth: 0 }}>
                                     <div
                                         style={{
-                                            fontFamily: 'var(--heading)',
+                                            fontFamily: 'var(--serif)',
                                             fontSize: 15,
                                             whiteSpace: 'nowrap',
                                             overflow: 'hidden',
@@ -61,7 +59,7 @@ export function HomeTopPlayers({ index, topPlayers }: TopPlayersProps) {
                                     >
                                         {player.player_name}
                                     </div>
-                                    <span className="kicker" style={{ color: 'var(--paper-faint)' }}>
+                                    <span className="label" style={{ color: 'var(--text-3)' }}>
                                         {player.team_abbreviation}
                                     </span>
                                 </div>

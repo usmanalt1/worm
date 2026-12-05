@@ -1,51 +1,60 @@
 :root {
-  --ink: #0b1013;
-  --court: #141c21;
-  --panel: #1b252b;
-  --panel-2: #212b31;
-  --line: #2b383f;
-  --paper: #edeae1;
-  --paper-dim: #a9a69c;
-  --paper-faint: #6e7680;
+  --bg: #ffffff;
+  --surface: #f4f6f9;
+  --track: #eef0f3;
+  --rule: #dfe2e7;
+  --rule-strong: #16191f;
+  --text: #16191f;
+  --text-2: #424956;
+  --text-3: #5d6573;
+  --accent: #1747c9;
+  --good-rgb: 23, 71, 201;
+  --bad: #c25414;
+  --bad-rgb: 194, 84, 20;
+  --gold: #a87a00;
+  --strip-bg: #16191f;
+  color-scheme: light;
+}
 
-  /* Brand. The Worm runs on one loud accent against a lot of dark. */
-  --worm: #e8622c;
-  --worm-deep: #b04618;
-
-  --home: #e8622c;
-  --away: #3e8ede;
-  --win: #4fae7a;
-  --lose: #c1554a;
+:root[data-mantine-color-scheme='dark'] {
+  --bg: #121418;
+  --surface: #1a1d22;
+  --track: #23272e;
+  --rule: #2a2e35;
+  --rule-strong: #eceef1;
+  --text: #eceef1;
+  --text-2: #b3b9c3;
+  --text-3: #8c94a1;
+  --accent: #7aa2ff;
+  --good-rgb: 122, 162, 255;
+  --bad: #f0a06a;
+  --bad-rgb: 240, 160, 106;
   --gold: #d8b24c;
+  --strip-bg: #0a0b0d;
+  color-scheme: dark;
+}
 
-  /* Ends of the data scales: hot is good/above, cold is bad/below, middle is
-     transparent. Team colours are deliberately absent - they're per-team and come
-     from /api/nba/db/team_colours, not from a token. */
-  --hot: #e8622c;
-  --cold: #3e8ede;
+:root {
+  --good: var(--accent);
 
-  --text: var(--paper-dim);
-  --text-h: var(--paper);
-  --bg: var(--ink);
-  --border: var(--line);
-  --code-bg: var(--panel);
-  --accent: var(--worm);
-  --accent-bg: rgba(232, 98, 44, 0.12);
-  --accent-border: rgba(232, 98, 44, 0.5);
-  --social-bg: rgba(27, 37, 43, 0.5);
-  --shadow:
-    rgba(0, 0, 0, 0.4) 0 10px 15px -3px, rgba(0, 0, 0, 0.25) 0 4px 6px -2px;
+  /* Text on a team-colour fill; the fill doesn't flip with the scheme, so neither do these. */
+  --on-colour-dark: #16191f;
+  --on-colour-light: #ffffff;
+
+  /* The scores strip is dark in both schemes. */
+  --strip-text: #e9ecf1;
+  --strip-muted: #8f98a6;
+  --strip-good: #7aa2ff;
+  --strip-bad: #f0a06a;
+  --strip-hover: rgba(255, 255, 255, 0.08);
 
   --sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --heading: 'Oswald', system-ui, 'Segoe UI', Roboto, sans-serif;
-  --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+  --serif: 'Newsreader', Georgia, 'Times New Roman', serif;
 
-  /* Vertical rhythm between top-level home sections. */
+
   --section-gap: 46px;
 
-  font: 18px/145% var(--sans);
-  letter-spacing: 0.18px;
-  color-scheme: dark;
+  font: 16px/1.5 var(--sans);
   color: var(--text);
   background: var(--bg);
   font-synthesis: none;
@@ -54,77 +63,86 @@
   -moz-osx-font-smoothing: grayscale;
 
   @media (max-width: 1024px) {
-    font-size: 16px;
     --section-gap: 32px;
   }
 }
 
 #root {
   width: 100%;
-  height: 100vh;
-  height: 100dvh;
+  min-height: 100vh;
   margin: 0;
 }
 
 body {
   margin: 0;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--bg);
+  color: var(--text);
 }
 
 h1,
-h2 {
-  font-family: var(--heading);
-  font-weight: 500;
-  color: var(--text-h);
-  text-transform: uppercase;
+h2,
+h3 {
+  font-family: var(--serif);
+  font-weight: 600;
+  color: var(--text);
 }
 
 h1 {
-  font-size: 56px;
-  letter-spacing: -1.68px;
+  font-size: 44px;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
   margin: 32px 0;
   @media (max-width: 1024px) {
-    font-size: 36px;
+    font-size: 34px;
     margin: 20px 0;
   }
 }
 h2 {
-  font-size: 24px;
-  line-height: 118%;
-  letter-spacing: -0.24px;
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
   margin: 0 0 8px;
   @media (max-width: 1024px) {
-    font-size: 20px;
+    font-size: 22px;
   }
 }
 p {
   margin: 0;
 }
 
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
 code,
 .counter {
-  font-family: var(--mono);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
   display: inline-flex;
   border-radius: 4px;
-  color: var(--text-h);
+  color: var(--text);
 }
 
 code {
-  font-size: 15px;
+  font-size: 14px;
   line-height: 135%;
   padding: 4px 8px;
-  background: var(--code-bg);
+  background: var(--surface);
 }
 
-/* Small caps mono label used for every eyebrow, axis tick and table head. */
-.kicker {
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--paper-dim);
+.label {
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--text-3);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
 }
 
 /* Horizontal rails (games, predictions) hide their scrollbar until hovered so a
@@ -137,7 +155,7 @@ code {
   padding-bottom: 6px;
 }
 .rail:hover {
-  scrollbar-color: var(--line) transparent;
+  scrollbar-color: var(--rule) transparent;
 }
 .rail::-webkit-scrollbar {
   height: 6px;
@@ -147,7 +165,7 @@ code {
   border-radius: 3px;
 }
 .rail:hover::-webkit-scrollbar-thumb {
-  background: var(--line);
+  background: var(--rule);
 }
 
 .grid-3-rows {
@@ -168,7 +186,7 @@ code {
   scrollbar-color: transparent transparent;
 }
 .scroll-y:hover {
-  scrollbar-color: var(--line) transparent;
+  scrollbar-color: var(--rule) transparent;
 }
 .scroll-y::-webkit-scrollbar {
   width: 6px;
@@ -178,5 +196,5 @@ code {
   border-radius: 3px;
 }
 .scroll-y:hover::-webkit-scrollbar-thumb {
-  background: var(--line);
+  background: var(--rule);
 }

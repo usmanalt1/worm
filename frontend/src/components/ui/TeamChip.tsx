@@ -17,7 +17,6 @@ export function TeamChip({ team }: TeamChipProps) {
 
     return (
         <span
-            className="kicker"
             title={resolved?.name ?? 'Unknown team'}
             style={{
                 display: 'inline-flex',
@@ -26,12 +25,13 @@ export function TeamChip({ team }: TeamChipProps) {
                 width: 30,
                 height: 20,
                 flexShrink: 0,
-                borderRadius: 2,
+                borderRadius: 3,
+                fontSize: 10,
                 fontWeight: 700,
-                background: known && resolved ? resolved.colour : 'var(--panel-2)',
-                color: known && resolved ? resolved.text : 'var(--paper-dim)',
-                // Keeps an unknown chip reading as a chip, not a smudge on the panel.
-                border: known ? '1px solid transparent' : '1px solid var(--line)',
+                background: known && resolved ? resolved.colour : 'var(--surface)',
+                color: known && resolved ? resolved.text : 'var(--text-2)',
+                // Keeps an unknown chip reading as a chip, not a smudge on the page.
+                border: known ? '1px solid transparent' : '1px solid var(--rule)',
                 boxSizing: 'border-box',
             }}
         >

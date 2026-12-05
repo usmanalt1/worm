@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
-import { Select, Button, Tabs } from "@mantine/core";
+import { useEffect, useMemo, useState } from 'react';
+import { Select, Button } from "@mantine/core";
 import 'mantine-datatable/styles.layer.css';
-import { StandingsTable } from './StandingsTable';
 import { PredictionsTable } from './PredictionsTable';
+import { WinsComparison } from './WinsComparison';
+import { AccuracyChart } from '../ui/AccuracyChart';
 import { PageHero } from '../ui/PageHero';
-import { Panel } from '../ui/Panel';
 import { SectionHeader } from '../ui/SectionHeader';
 import { StatCard } from '../ui/StatCard';
+import { computeModelStats } from '../../utils/modelStats';
 import type { LastRun, TrainResponse } from '../../types/predictions';
 import { useSearchParams } from 'react-router-dom';
 import { handleSearchParams } from '../Helper/HandleSearchParams';
@@ -26,7 +27,6 @@ export function Predictions() {
     const selectedSeason = searchParams.get('season');
     const selectedSeasonType = searchParams.get('season_type');
     const selectedMode = searchParams.get('mode') ?? 'backtest';
-    const predictionsTab = searchParams.get('predictions_tab');
 
     useEffect(() => {
         apiFetch("/api/nba/model/get_ml_models")
@@ -99,7 +99,6 @@ export function Predictions() {
                 prev.set('season', run.season);
                 prev.set('season_type', run.season_type);
                 prev.set('mode', run.mode ?? 'backtest');
-                prev.set('predictions_tab', 'standings');
                 return prev;
             });
         }
@@ -134,150 +133,123 @@ export function Predictions() {
         handleSearchParams(setSearchParams, key, value);
     };
 
-    const tabTypes = [
-        { value: 'standings', label: 'Standings' },
-        { value: 'predictions', label: 'Predictions' },
-    ];
+    const stats = useMemo(() => computeModelStats(result?.predictions ?? []), [result]);
+    const ran = Boolean(result && result.success);
 
-    return <div style={{ width: '100%', maxWidth: 1400, margin: '0 auto', paddingBottom: 60 }}>
+    return <>
         <PageHero
-            eyebrow="Backtests & Calls"
-            title="Wormhole"
-            blurb="Run a model over a season and see what it would have called, graded against what actually happened."
+            compact
+            eyebrow={`Predictions · ${selectedMode === 'live' ? 'live season' : 'backtest'}`}
+            title="Replay a season"
+            blurb="Run a model over a season and see every game it would have called, graded against what actually happened."
         />
 
         <section style={{ marginBottom: 'var(--section-gap)' }}>
-            <SectionHeader
-                index="01"
-                title="Set Up a Run"
-                subtitle="Pick a model and a season, then run it over those games"
-            />
-            <Panel accent>
-                <div style={{ display: 'flex', alignItems: 'flex-end', gap: 16, flexWrap: 'wrap' }}>
-                    <Select
-                        style={{ flex: 1, minWidth: 150 }}
-                        label="Season"
-                        placeholder="Pick a Season"
-                        data={seasonOptions}
-                        value={selectedSeason}
-                        onChange={(value) => handleSearchParamsChange('season', value)}
-                        searchable
-                    />
-                    <Select
-                        style={{ flex: 1, minWidth: 150 }}
-                        label="Season Type"
-                        placeholder="Pick a Season Type"
-                        data={[
-                            { value: "regular", label: "Regular" },
-                            { value: "playoffs", label: "Playoffs" },
-                            { value: "preseason", label: "Preseason" },
-                        ]}
-                        value={selectedSeasonType}
-                        onChange={(value) => handleSearchParamsChange('season_type', value)}
-                        searchable
-                    />
-                    <Select
-                        style={{ flex: 1, minWidth: 150 }}
-                        label="ML Model"
-                        placeholder="Pick a Model"
-                        data={modelOptions}
-                        value={selectedModel}
-                        onChange={(value) => handleSearchParamsChange('model', value)}
-                        searchable
-                    />
-                    <Select
-                        style={{ flex: 1, minWidth: 150 }}
-                        label="Mode"
-                        data={[
-                            { value: "backtest", label: "Backtest" },
-                            { value: "live", label: "Live (in-season)" },
-                        ]}
-                        value={selectedMode}
-                        onChange={(value) => handleSearchParamsChange('mode', value)}
-                    />
-                    <Button
-                        variant="filled"
-                        onClick={handleRunModel}
-                        loading={buttonActive}
-                        disabled={!selectedModel || !selectedSeason || !selectedSeasonType}
-                    >
-                        Run Model
-                    </Button>
-                </div>
+            <div
+                role="group"
+                aria-label="Run settings"
+                style={{ display: 'flex', alignItems: 'flex-end', gap: 14, flexWrap: 'wrap', padding: '14px 0', borderTop: '1px solid var(--rule)', borderBottom: '1px solid var(--rule)' }}
+            >
+                <Select
+                    style={{ flex: '1 1 160px' }}
+                    label="Model"
+                    placeholder="Pick a model"
+                    data={modelOptions}
+                    value={selectedModel}
+                    onChange={(value) => handleSearchParamsChange('model', value)}
+                    searchable
+                />
+                <Select
+                    style={{ flex: '1 1 140px' }}
+                    label="Season"
+                    placeholder="Pick a season"
+                    data={seasonOptions}
+                    value={selectedSeason}
+                    onChange={(value) => handleSearchParamsChange('season', value)}
+                    searchable
+                />
+                <Select
+                    style={{ flex: '1 1 140px' }}
+                    label="Games"
+                    placeholder="Pick a stage"
+                    data={[
+                        { value: "regular", label: "Regular season" },
+                        { value: "playoffs", label: "Playoffs" },
+                        { value: "preseason", label: "Preseason" },
+                    ]}
+                    value={selectedSeasonType}
+                    onChange={(value) => handleSearchParamsChange('season_type', value)}
+                />
+                <Select
+                    style={{ flex: '1 1 140px' }}
+                    label="Mode"
+                    data={[
+                        { value: "backtest", label: "Backtest" },
+                        { value: "live", label: "Live (in-season)" },
+                    ]}
+                    value={selectedMode}
+                    onChange={(value) => handleSearchParamsChange('mode', value)}
+                />
+                <Button
+                    onClick={handleRunModel}
+                    loading={buttonActive}
+                    disabled={!selectedModel || !selectedSeason || !selectedSeasonType}
+                >
+                    Run model
+                </Button>
+            </div>
 
-                {result && !result.success && (
-                    <div style={{ fontSize: 13, color: 'var(--lose)', paddingTop: 14 }}>
-                        {result.error ?? 'That run did not come back.'}
-                    </div>
-                )}
-            </Panel>
+            {result && !result.success && (
+                <p role="alert" style={{ fontSize: 14, color: 'var(--bad)', marginTop: 12 }}>
+                    {result.error ?? 'That run did not come back.'}
+                </p>
+            )}
+            {!result && (
+                <p style={{ fontSize: 14, color: 'var(--text-3)', marginTop: 12 }}>
+                    Nothing run for these settings yet. Pick a model and a season, then run it.
+                </p>
+            )}
         </section>
 
-        {result && result.success && result.metrics && (
+        {ran && result?.metrics && (
             <section style={{ marginBottom: 'var(--section-gap)' }}>
-                <SectionHeader
-                    index="02"
-                    title="Scorecard"
-                    subtitle="How the run scored against the games it had not seen"
-                />
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 14 }}>
+                <SectionHeader title="Scorecard" subtitle="How the run scored on games it had not seen." />
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: 20 }}>
                     <StatCard
                         hero
                         tone="brand"
                         label="Accuracy"
                         value={`${(result.metrics.accuracy * 100).toFixed(1)}%`}
-                        note="Share of games called right"
+                        note={stats.games > 0 ? `${stats.hits} of ${stats.games} games` : 'Share of games called right'}
                     />
                     <StatCard hero label="AUC" value={result.metrics.auc.toFixed(3)} note="1.0 is perfect, 0.5 is a coin flip" />
                     <StatCard hero label="Log loss" value={result.metrics.log_loss.toFixed(3)} note="Lower is better; punishes confident misses" />
-                    <StatCard hero label="Brier" value={result.metrics.brier.toFixed(3)} note="Lower is better; squared error on the probabilities" />
+                    <StatCard hero label="Brier score" value={result.metrics.brier.toFixed(3)} note="Lower is better; squared error on the probabilities" />
                 </div>
             </section>
         )}
 
-        <section style={{ marginBottom: 'var(--section-gap)' }}>
-            <SectionHeader
-                index={result && result.success && result.metrics ? '03' : '02'}
-                title="Standings & Calls"
-                subtitle="The season the run produced, and every game it called"
-            />
+        {ran && stats.games > 0 && (
+            <>
+                <section style={{ marginBottom: 'var(--section-gap)' }}>
+                    <SectionHeader title="Accuracy through the season" subtitle="Where the run was sharp and where it struggled." />
+                    <AccuracyChart graded={stats.graded} width={1180} />
+                </section>
 
-            {!result && (
-                <div style={{ fontSize: 13, color: 'var(--paper-faint)', padding: '8px 0' }}>
-                    Nothing run yet. Pick a model and a season above.
-                </div>
-            )}
+                <section style={{ marginBottom: 'var(--section-gap)' }}>
+                    <SectionHeader title="Predicted wins against actual" subtitle="Each team's wins as the model called them, next to what really happened." />
+                    <WinsComparison predictions={result?.predictions ?? []} />
+                </section>
+            </>
+        )}
 
-            {result && result.success && (
-                <>
-                    {/* Default variant: theme.ts already gives tabs the mono uppercase register. */}
-                    <Tabs
-                        value={predictionsTab}
-                        onChange={(value) => handleSearchParamsChange('predictions_tab', value)}
-                        style={{ marginBottom: 18 }}
-                    >
-                        <Tabs.List>
-                            {tabTypes.map(type => (
-                                <Tabs.Tab key={type.value} value={type.value}>{type.label}</Tabs.Tab>
-                            ))}
-                        </Tabs.List>
-                    </Tabs>
-
-                    {predictionsTab === 'standings' && (
-                        result.season_records && result.season_records.length > 0
-                            ? <StandingsTable records={result.season_records} />
-                            : <div style={{ fontSize: 13, color: 'var(--paper-faint)', padding: '8px 0' }}>No season record came back from this run.</div>
-                    )}
-
-                    {predictionsTab !== 'standings' && (
-                        result.predictions && result.predictions.length > 0
-                            ? <PredictionsTable records={result.predictions} />
-                            : <div style={{ fontSize: 13, color: 'var(--paper-faint)', padding: '8px 0' }}>No calls came back from this run.</div>
-                    )}
-                </>
-            )}
-        </section>
-    </div>
-
-
+        {ran && (
+            <section style={{ marginBottom: 'var(--section-gap)' }}>
+                <SectionHeader title="Every call" subtitle="Sort by confidence to find the confident misses." />
+                {result?.predictions && result.predictions.length > 0
+                    ? <PredictionsTable records={result.predictions} />
+                    : <p style={{ fontSize: 14, color: 'var(--text-3)' }}>No calls came back from this run.</p>}
+            </section>
+        )}
+    </>
 }
