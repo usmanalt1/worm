@@ -40,3 +40,10 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+/* A phone crops the 4:3 footage to a thin middle strip, so it needs less tint to show. */
+@media (max-width: 760px) {
+  .tint {
+    background: color-mix(in srgb, var(--bg) 62%, transparent);
+  }
+}
