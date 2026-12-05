@@ -7,6 +7,8 @@ from services.ml_model.models.models_base import ModelBase
 from services.ml_model.models.model_config import ModelsConfig
 from services.ml_model.models.train_result import TrainResult
 from services.ml_model.models.models_strategy import STRATEGY_REGISTRY
+from services.ml_model.explanations.explainers import feature_contributions
+from services.ml_model.explanations.features import uncatalogued
 from services.db.db_service import DBService
 from services.ml_model.features.boxscore_transformer import BoxscoreTransformer
 from services.ml_model.features.playoff_boxscore_transformer import PlayoffBoxscoreTransformer
@@ -66,6 +68,7 @@ class ModelTraner(ModelBase):
         )
 
         self.db_service = DBService()
+        self.strategy = strategy
         self.season = season
         self.season_type = season_type
         self.mode = mode
@@ -292,9 +295,19 @@ class ModelTraner(ModelBase):
 
         return X_train, y_train, X_eval, y_eval, eval_ids
 
+    def _contributions(self, model, X_eval_s: np.ndarray, X_eval: pd.DataFrame) -> list:
+        # An explanation is optional and a prediction isn't, so a failure here costs only the breakdown.
+        try:
+            return feature_contributions(self.strategy, model, X_eval_s, X_eval, self.scaler.mean_)
+        except Exception as exc:
+            logger.warning(f"{self.strategy}: no feature contributions - {exc}")
+            return [None] * len(X_eval)
+
     def train(self) -> TrainResult:
         X_train, y_train, X_eval, y_eval, eval_ids = self.build()
-
+        unlabelled = uncatalogued(X_train.columns)
+        if unlabelled:
+            logger.warning(f"Features with no explanation group, shown as Other: {unlabelled}")
 
         X_train_s = self.scaler.fit_transform(X_train)
 
@@ -305,10 +318,12 @@ class ModelTraner(ModelBase):
             X_eval_s = self.scaler.transform(X_eval)
             proba = model.predict_proba(X_eval_s)[:, 1]
             pred = (proba >= 0.5).astype(int)
+            contributions = self._contributions(model, X_eval_s, X_eval)
         else:
             # nothing left to predict, e.g. live mode on a completed season
             proba = np.array([])
             pred = np.array([], dtype=int)
+            contributions = []
 
         metrics = None
         if self.mode == MODE_BACKTEST:
@@ -324,6 +339,7 @@ class ModelTraner(ModelBase):
         predictions["actual_home_win"] = y_eval.values if y_eval is not None else None
         predictions["home_win_probability"] = proba
         predictions["predicted_home_win"] = pred.astype(bool)
+        predictions["feature_contributions"] = contributions
         predictions["season"] = self.season
         predictions["season_type"] = self.season_type
 

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Modal } from '@mantine/core';
+import { Modal, Tabs } from '@mantine/core';
 import { apiFetch } from '../../lib/api';
+import { ModelCall } from '../ui/PredictionExplainer';
 
 export interface BoxScoreLine {
     player_id: number;
@@ -128,22 +129,33 @@ export function BoxScore({ gameId, onClose }: { gameId: string | null; onClose: 
             title={game ? `${game.away_team_name} ${num(game.away_pts)} @ ${game.home_team_name} ${num(game.home_pts)} · ${date}` : 'Box score'}
             styles={{ title: { fontWeight: 700 } }}
         >
-            {loading && <div style={{ color: 'var(--text-3)', fontSize: 13 }}>Loading box score…</div>}
-            {!loading && !game && <div style={{ color: 'var(--text-3)', fontSize: 13 }}>No box score for this game.</div>}
-            {game && (
-                <>
-                    <TeamTable
-                        title={game.away_team_name ?? 'Away'}
-                        points={game.away_pts}
-                        lines={game.lines.filter(l => l.team_id === game.away_team_id)}
-                    />
-                    <TeamTable
-                        title={game.home_team_name ?? 'Home'}
-                        points={game.home_pts}
-                        lines={game.lines.filter(l => l.team_id === game.home_team_id)}
-                    />
-                </>
-            )}
+            <Tabs defaultValue="box" keepMounted={false}>
+                <Tabs.List mb="md">
+                    <Tabs.Tab value="box">Box score</Tabs.Tab>
+                    <Tabs.Tab value="model">Model's call</Tabs.Tab>
+                </Tabs.List>
+                <Tabs.Panel value="box">
+                    {loading && <div style={{ color: 'var(--text-3)', fontSize: 13 }}>Loading box score…</div>}
+                    {!loading && !game && <div style={{ color: 'var(--text-3)', fontSize: 13 }}>No box score for this game.</div>}
+                    {game && (
+                        <>
+                            <TeamTable
+                                title={game.away_team_name ?? 'Away'}
+                                points={game.away_pts}
+                                lines={game.lines.filter(l => l.team_id === game.away_team_id)}
+                            />
+                            <TeamTable
+                                title={game.home_team_name ?? 'Home'}
+                                points={game.home_pts}
+                                lines={game.lines.filter(l => l.team_id === game.home_team_id)}
+                            />
+                        </>
+                    )}
+                </Tabs.Panel>
+                <Tabs.Panel value="model">
+                    <ModelCall gameId={gameId} />
+                </Tabs.Panel>
+            </Tabs>
         </Modal>
     );
 }

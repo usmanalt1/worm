@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { useTeamPair } from '../../context/TeamColoursProvider';
 import type { Prediction } from '../../types/predictions';
 import { parseAwayTeam, shortDate } from '../../utils/predictions';
+import { PredictionModal } from '../Shell/PredictionModal';
 
 interface HomeSlateProps {
     tonight: Prediction[];
@@ -14,7 +16,7 @@ function Swatch({ colour }: { colour: string }) {
     return <span aria-hidden style={{ width: 10, height: 10, borderRadius: 3, background: colour, flexShrink: 0 }} />;
 }
 
-function Pick({ game }: { game: Prediction }) {
+function Pick({ game, onExplain }: { game: Prediction; onExplain: () => void }) {
     const awayName = parseAwayTeam(game.matchup, game.home_team_name);
     const { away, home } = useTeamPair(awayName, game.home_team_name);
     const homePct = Math.round(game.home_win_probability * 100);
@@ -41,6 +43,13 @@ function Pick({ game }: { game: Prediction }) {
                 <span style={{ width: `${awayPct}%`, background: away.colour, borderRadius: '3px 0 0 3px' }} />
                 <span style={{ flex: 1, background: home.colour, borderRadius: '0 3px 3px 0' }} />
             </div>
+            <button
+                type="button"
+                onClick={onExplain}
+                style={{ all: 'unset', cursor: 'pointer', marginTop: 8, fontSize: 13, fontWeight: 600, color: 'var(--accent)' }}
+            >
+                Why {homeFavoured ? game.home_team_name : awayName} ›
+            </button>
         </li>
     );
 }
@@ -71,6 +80,7 @@ const listStyle = { listStyle: 'none', margin: 0, padding: 0 } as const;
 
 export function HomeSlate({ tonight, lastNight, loading }: HomeSlateProps) {
     const hits = lastNight.filter((game) => game.predicted_home_win === game.actual_home_win).length;
+    const [openPick, setOpenPick] = useState<Prediction | null>(null);
 
     return (
         <>
@@ -78,7 +88,7 @@ export function HomeSlate({ tonight, lastNight, loading }: HomeSlateProps) {
                 <h2 style={{ marginBottom: 2 }}>{tonight[0] ? `Next up · ${shortDate(tonight[0].game_date, DAY)}` : 'Next up'}</h2>
                 <p style={{ fontSize: 13, color: 'var(--text-3)', marginBottom: 10 }}>Model win probability for each side.</p>
                 {tonight.length > 0 ? (
-                    <ul style={listStyle}>{tonight.map((game) => <Pick key={game.game_id} game={game} />)}</ul>
+                    <ul style={listStyle}>{tonight.map((game) => <Pick key={game.game_id} game={game} onExplain={() => setOpenPick(game)} />)}</ul>
                 ) : (
                     <p style={{ fontSize: 14, color: 'var(--text-3)' }}>{loading ? 'Loading predictions…' : 'No upcoming games predicted yet.'}</p>
                 )}
@@ -91,6 +101,7 @@ export function HomeSlate({ tonight, lastNight, loading }: HomeSlateProps) {
                     <ul style={listStyle}>{lastNight.map((game) => <Result key={game.game_id} game={game} />)}</ul>
                 </section>
             )}
+            <PredictionModal game={openPick} onClose={() => setOpenPick(null)} />
         </>
     );
 }

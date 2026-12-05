@@ -4,7 +4,9 @@ import { useTeamResolver } from '../../context/TeamColoursProvider';
 import { useLatestGames, type LatestGame } from '../../hooks/useLatestGames';
 import { useStatsSeason } from '../../hooks/useStatsSeason';
 import { nextSlate, parseAwayTeam, shortDate, todayIso } from '../../utils/predictions';
+import type { Prediction } from '../../types/predictions';
 import { BoxScore } from './BoxScore';
+import { PredictionModal } from './PredictionModal';
 import classes from './ScoresStrip.module.css';
 
 function latestDay(games: LatestGame[]): LatestGame[] {
@@ -20,6 +22,7 @@ export function ScoresStrip() {
     const season = useStatsSeason();
     const { games, loading: gamesLoading } = useLatestGames(season);
     const [openGameId, setOpenGameId] = useState<string | null>(null);
+    const [openPick, setOpenPick] = useState<Prediction | null>(null);
     const resolveTeam = useTeamResolver();
     const abbr = (name: string) => resolveTeam(name)?.abbr ?? name;
 
@@ -82,16 +85,23 @@ export function ScoresStrip() {
                             const homeFavoured = game.home_win_probability >= 0.5;
                             const pct = Math.round(Math.max(game.home_win_probability, 1 - game.home_win_probability) * 100);
                             return (
-                                <span key={game.game_id} className={classes.game}>
+                                <button
+                                    key={game.game_id}
+                                    type="button"
+                                    className={classes.pick}
+                                    onClick={() => setOpenPick(game)}
+                                    title="Why the model picked this"
+                                >
                                     {away} @ {home}
                                     <span className={classes.muted}>{homeFavoured ? home : away} {pct}%</span>
-                                </span>
+                                </button>
                             );
                         })}
                     </>
                 )}
             </div>
             <BoxScore gameId={openGameId} onClose={() => setOpenGameId(null)} />
+            <PredictionModal game={openPick} onClose={() => setOpenPick(null)} />
         </section>
     );
 }
