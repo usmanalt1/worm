@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Button, PasswordInput, Stack, TextInput } from '@mantine/core';
 import { loginUser, registerUser } from '../../lib/api';
 import classes from './AuthPage.module.css';
+import { AuthBackdrop } from './AuthBackdrop';
 
 type AuthMode = 'login' | 'register';
 
@@ -55,6 +56,7 @@ export function AuthPage() {
 
   return (
     <div className={classes.page}>
+      <AuthBackdrop />
       <header className={classes.mastheadBar}>
         <div className={classes.masthead}>
           <span className={classes.wordmark}>The Worm</span>
