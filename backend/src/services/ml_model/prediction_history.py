@@ -9,6 +9,8 @@ import pandas as pd
 from django.utils import timezone
 
 from app.models import DimGames, ModelPredictionHistory
+from services.ml_model.explanations.breakdown import explain
+from services.ml_model.explanations.stored import StoredContributions
 
 logger = getLogger(__name__)
 
@@ -68,6 +70,7 @@ def persist_predictions(
             predicted_home_win=bool(record["predicted_home_win"]),
             predicted_at=predicted_at,
             source=source,
+            feature_contributions=record.get("feature_contributions"),
         )
         for record in fresh.to_dict(orient="records")
     ]
@@ -79,6 +82,7 @@ def persist_predictions(
         update_fields=[
             "game_date", "home_team_id", "home_team_name", "away_team_name",
             "home_win_probability", "predicted_home_win", "predicted_at",
+            "feature_contributions",
         ],
         batch_size=1000,
     )
@@ -123,3 +127,22 @@ def read_graded(
         })
 
     return records
+
+
+def read_explanation(strategy: str, game_id: str) -> dict | None:
+    """The latest stored prediction for a game, broken down by feature group."""
+    row = (
+        ModelPredictionHistory.objects
+        .filter(strategy=strategy, game_id=game_id, feature_contributions__isnull=False)
+        .order_by("-predicted_at")
+        .values(*_READ_FIELDS, "strategy", "feature_contributions", "predicted_at", "source")
+        .first()
+    )
+    if row is None:
+        return None
+
+    stored = StoredContributions.from_dict(row.pop("feature_contributions"))
+    if stored is None:
+        logger.warning(f"Unreadable feature_contributions version for {strategy}/{game_id}")
+        return None
+    return {**row, **explain(stored)}

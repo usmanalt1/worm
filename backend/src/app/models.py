@@ -646,6 +646,8 @@ class ModelPredictionHistory(models.Model):
     predicted_at = models.DateTimeField()
     # nightly or pregame: one row each, so the two can be graded against each other.
     source = models.CharField(max_length=20, default="nightly")
+    # null for models without coefficients, and for rows written before it existed
+    feature_contributions = models.JSONField(null=True, blank=True)
 
     class Meta:
         db_table = "model_prediction_history"

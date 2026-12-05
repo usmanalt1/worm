@@ -7,7 +7,7 @@ from ninja import Router, Schema
 from app.models import MlModels
 from config.logger import get_logger
 from services.ml_model.models.model_trainer import ModelTraner, MODE_BACKTEST
-from services.ml_model.prediction_history import read_graded
+from services.ml_model.prediction_history import read_explanation, read_graded
 from services.redis.redis_client import RedisClient
 from services.redis.redis_key_constants import (
     model_run_cache_key, user_run_cache_key, user_last_run_key, LAST_RUN,
@@ -207,6 +207,58 @@ async def prediction_history(request, strategy: str, season: str, season_type: s
         return PredictionHistoryResponseSchema(success=False, error=str(e))
 
     return PredictionHistoryResponseSchema(success=True, predictions=records)
+
+
+class ExplanationFeature(Schema):
+    label: str
+    kind: str
+    # home minus away
+    value: float
+    # the training mean of value, which points are measured from
+    typical: float
+    points: float
+
+
+class ExplanationGroup(Schema):
+    group: str
+    before: float
+    after: float
+    points: float
+    features: List[ExplanationFeature]
+
+
+class PredictionExplanation(Schema):
+    game_id: str
+    game_date: Optional[date] = None
+    home_team_name: Optional[str] = None
+    away_team_name: Optional[str] = None
+    home_win_probability: float
+    predicted_home_win: bool
+    predicted_at: datetime
+    source: str
+    strategy: str
+    space: str
+    # home win probability for a typical game, then after each group in turn
+    baseline: float
+    probability: float
+    groups: List[ExplanationGroup]
+
+
+class PredictionExplanationResponseSchema(Schema):
+    success: bool
+    error: Optional[str] = None
+    explanation: Optional[PredictionExplanation] = None
+
+
+@router.get("/prediction_explanation/{strategy}/{game_id}", response=PredictionExplanationResponseSchema)
+async def prediction_explanation(request, strategy: str, game_id: str):
+    try:
+        explanation = await db_thread(lambda: read_explanation(strategy=strategy, game_id=game_id))
+    except Exception as e:
+        logger.error(f"Error fetching prediction explanation: {e}")
+        return PredictionExplanationResponseSchema(success=False, error=str(e))
+
+    return PredictionExplanationResponseSchema(success=explanation is not None, explanation=explanation)
 
 
 class MlModelOutput(Schema):
