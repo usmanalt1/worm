@@ -2,7 +2,7 @@ import { useMemo, type ReactNode } from 'react';
 import { SegmentedControl } from '@mantine/core';
 import { HeroStat, PageHero } from '../ui/PageHero';
 import { SectionHeader } from '../ui/SectionHeader';
-import { HomeMostImproved } from '../Home/HomeMostImproved';
+import { MostImproved } from './MostImproved';
 import { SeasonStandings } from './SeasonStandings';
 import { AnalyticsScatter } from './AnalyticsScatter';
 import { AnalyticsTable } from './AnalyticsTable';
@@ -24,8 +24,7 @@ const VIEW_OPTIONS = [
 ];
 const TEAM_VIEW_OPTIONS = [...VIEW_OPTIONS, { value: 'factors', label: 'Factors' }];
 
-function Section({ index, title, subtitle, meta, children }: {
-    index: string;
+function Section({ title, subtitle, meta, children }: {
     title: string;
     subtitle: string;
     meta?: ReactNode;
@@ -33,7 +32,7 @@ function Section({ index, title, subtitle, meta, children }: {
 }) {
     return (
         <section style={{ marginBottom: 'var(--section-gap)' }}>
-            <SectionHeader index={index} title={title} subtitle={subtitle} meta={meta} />
+            <SectionHeader title={title} subtitle={subtitle} meta={meta} />
             {children}
         </section>
     );
@@ -92,11 +91,12 @@ export function Analytics() {
     };
 
     return (
-        <div style={{ width: '100%', maxWidth: 1400, margin: '0 auto', paddingBottom: 60 }}>
+        <>
             <PageHero
-                eyebrow="Build Your Own"
-                title="Wormalytics"
-                blurb="Pick a scope, a season and your own metrics. Every view is a URL, so the one you build is the one you can send."
+                compact
+                eyebrow="Analytics"
+                title="Build your own view of the league"
+                blurb="Start from a ready-made chart or pick the metrics yourself. Every view has its own link, so the one you build is the one you can send."
             >
                 <HeroStat
                     label={seasonScope ? 'Scope' : `Qualified ${noun}s`}
@@ -104,7 +104,7 @@ export function Analytics() {
                 />
             </PageHero>
 
-            <div style={{ marginTop: 20, marginBottom: 'var(--section-gap)' }}>
+            <div style={{ marginBottom: 'var(--section-gap)' }}>
                 <ScopeBar
                     query={query}
                     seasons={seasons}
@@ -116,9 +116,8 @@ export function Analytics() {
             </div>
 
             <Section
-                index="01"
-                title="Off the Shelf"
-                subtitle="A starting point you can nudge; changing anything leaves a view of your own"
+                title="Ready-made views"
+                subtitle="A starting point you can nudge. Changing anything makes it a view of your own."
             >
                 <PresetRail
                     active={query.preset}
@@ -133,9 +132,8 @@ export function Analytics() {
 
             {seasonScope ? (
                 <Section
-                    index="02"
-                    title="League Trends"
-                    subtitle="How the league itself has changed, season by season"
+                    title="How the league has changed"
+                    subtitle="League averages, season by season."
                 >
                     <LeagueTrends seasonType={query.seasonType} season={query.season} />
                 </Section>
@@ -143,7 +141,6 @@ export function Analytics() {
                 <>
                     {factorsView ? (
                         <Section
-                            index="02"
                             title="Four Factors"
                             subtitle={`What actually decides games, and what each team is worst at, ${slice}`}
                             meta={viewToggle}
@@ -153,9 +150,8 @@ export function Analytics() {
                     ) : (
                         <>
                             <Section
-                                index="02"
-                                title="Build Your View"
-                                subtitle="Every metric the warehouse holds; the first three feed the leaderboards"
+                                title="Pick your metrics"
+                                subtitle="Every metric we hold. The first three you pick also feed the leaderboards."
                                 meta={viewToggle}
                             >
                                 <MetricPicker
@@ -170,12 +166,11 @@ export function Analytics() {
                             </Section>
 
                             <Section
-                                index="03"
                                 title={query.entity === 'player' ? 'Players' : 'Teams'}
                                 subtitle={
                                     query.view === 'scatter'
                                         ? `Each ${noun} in the ${slice}, plotted on your two axes`
-                                        : `Your metrics for the ${slice}, sortable on any column`
+                                        : `Your metrics for the ${slice}. Shading is rank among qualified ${noun}s: blue near the top, orange near the bottom.`
                                 }
                             >
                                 {query.view === 'scatter' ? (
@@ -198,7 +193,6 @@ export function Analytics() {
                             </Section>
 
                             <Section
-                                index="04"
                                 title="Leaders"
                                 subtitle={`The first three metrics you picked, ranked over the ${slice}`}
                             >
@@ -208,16 +202,14 @@ export function Analytics() {
                     )}
 
                     <Section
-                        index={factorsView ? '03' : '05'}
-                        title="Most Improved"
-                        subtitle="Biggest jumps against the season before"
+                        title="Most improved"
+                        subtitle="Biggest jumps against the season before."
                     >
-                        <HomeMostImproved seasonType={query.seasonType} />
+                        <MostImproved seasonType={query.seasonType} />
                     </Section>
 
                     {query.entity === 'team' && (
                         <Section
-                            index={factorsView ? '04' : '06'}
                             title="Standings"
                             subtitle={`The ${slice} table, sortable on any column`}
                         >
@@ -230,6 +222,6 @@ export function Analytics() {
                     )}
                 </>
             )}
-        </div>
+        </>
     );
 }

@@ -4,7 +4,8 @@ import partition from 'lodash/partition';
 import sortBy from 'lodash/sortBy';
 import { TeamChip } from '../ui/TeamChip';
 import { columnsFor, metricValue, nameCellStyle, tableProps } from '../DataTable/tableTheme';
-import type { MetricKey } from '../../lib/metrics';
+import { percentile, shade } from '../../lib/colour';
+import { metricSpec, type MetricKey } from '../../lib/metrics';
 import type { AnalyticsRow } from '../../types/analytics';
 
 interface AnalyticsTableProps {
@@ -57,8 +58,21 @@ export function AnalyticsTable({ rows, metrics, entity, loading, empty }: Analyt
                 </span>
             ),
         },
-        ...columnsFor<AnalyticsRow>(metrics),
-    ], [metrics, entity]);
+        ...columnsFor<AnalyticsRow>(metrics).map((column) => {
+            const key = column.accessor as MetricKey;
+            const lowerIsBetter = metricSpec(key)?.higherIsBetter === false;
+            // The rows are already the qualified league, which is the right population.
+            const population = rows.map(row => metricValue(row, key)).filter((v): v is number => v !== null);
+            return {
+                ...column,
+                cellsStyle: (row: AnalyticsRow) => {
+                    const value = metricValue(row, key);
+                    const base = typeof column.cellsStyle === 'function' ? column.cellsStyle(row, 0) : undefined;
+                    return value === null ? base : { ...base, background: shade(percentile(value, population, { lowerIsBetter })) };
+                },
+            };
+        }),
+    ], [metrics, entity, rows]);
 
     return (
         <DataTable<AnalyticsRow>

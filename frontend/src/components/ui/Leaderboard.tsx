@@ -24,7 +24,7 @@ export function Leaderboard({ title, titleMeta, unit = '', rows, accent, empty =
     const peak = Math.max(...rows.map((row) => row.magnitude ?? 0), 0);
 
     const body = rows.length === 0 ? (
-        <div style={{ fontSize: 13, color: 'var(--paper-faint)' }}>{empty}</div>
+        <div style={{ fontSize: 13, color: 'var(--text-3)' }}>{empty}</div>
     ) : (
         rows.map((row, index) => {
                     const isLeader = index === 0;
@@ -41,9 +41,8 @@ export function Leaderboard({ title, titleMeta, unit = '', rows, accent, empty =
                                 display: 'flex',
                                 alignItems: 'center',
                                 gap: 12,
-                                padding: '7px 8px 7px 0',
-                                borderBottom: index === rows.length - 1 ? 'none' : '1px solid var(--line)',
-                                fontFamily: 'var(--mono)',
+                                padding: '7px 8px 7px 6px',
+                                borderBottom: index === rows.length - 1 ? 'none' : '1px solid var(--rule)',
                             }}
                         >
                             {fill !== null && (
@@ -51,12 +50,12 @@ export function Leaderboard({ title, titleMeta, unit = '', rows, accent, empty =
                                     aria-hidden
                                     style={{
                                         position: 'absolute',
-                                        left: -18,
+                                        left: 0,
                                         top: 2,
                                         bottom: 2,
-                                        width: `calc(${fill}% + 18px)`,
-                                        background: isLeader ? 'rgba(232, 98, 44, 0.14)' : 'rgba(232, 98, 44, 0.05)',
-                                        borderRight: isLeader ? '2px solid var(--worm)' : 'none',
+                                        width: `${fill}%`,
+                                        background: isLeader ? 'rgba(var(--good-rgb), 0.14)' : 'rgba(var(--good-rgb), 0.05)',
+                                        borderRight: isLeader ? '2px solid var(--accent)' : 'none',
                                         pointerEvents: 'none',
                                     }}
                                 />
@@ -69,7 +68,7 @@ export function Leaderboard({ title, titleMeta, unit = '', rows, accent, empty =
                                     flexShrink: 0,
                                     fontSize: 12,
                                     fontWeight: 700,
-                                    color: isLeader ? 'var(--worm)' : 'var(--paper-faint)',
+                                    color: isLeader ? 'var(--accent)' : 'var(--text-3)',
                                     fontVariantNumeric: 'tabular-nums',
                                 }}
                             >
@@ -80,7 +79,7 @@ export function Leaderboard({ title, titleMeta, unit = '', rows, accent, empty =
                                 <div
                                     style={{
                                         fontWeight: isLeader ? 600 : 400,
-                                        color: 'var(--paper)',
+                                        color: 'var(--text)',
                                         fontSize: 13,
                                         whiteSpace: 'nowrap',
                                         overflow: 'hidden',
@@ -94,7 +93,7 @@ export function Leaderboard({ title, titleMeta, unit = '', rows, accent, empty =
                                     <div
                                         style={{
                                             fontSize: 11,
-                                            color: 'var(--paper-dim)',
+                                            color: 'var(--text-2)',
                                             whiteSpace: 'nowrap',
                                             overflow: 'hidden',
                                             textOverflow: 'ellipsis',
@@ -112,7 +111,7 @@ export function Leaderboard({ title, titleMeta, unit = '', rows, accent, empty =
                                     flexShrink: 0,
                                     fontWeight: 700,
                                     fontSize: 13,
-                                    color: isLeader ? 'var(--worm)' : 'var(--paper)',
+                                    color: isLeader ? 'var(--accent)' : 'var(--text)',
                                     fontVariantNumeric: 'tabular-nums',
                                 }}
                             >
@@ -126,9 +125,7 @@ export function Leaderboard({ title, titleMeta, unit = '', rows, accent, empty =
     return (
         <Panel title={title} titleMeta={titleMeta} accent={accent} style={{ width: '100%' }}>
             {maxHeight === undefined ? body : (
-                // Negative margin plus matching padding, or the scrollport clips the
-                // rows' -18px magnitude track.
-                <div className="scroll-y" style={{ maxHeight, marginLeft: -18, paddingLeft: 18 }}>
+                <div className="scroll-y" style={{ maxHeight }}>
                     {body}
                 </div>
             )}

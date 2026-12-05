@@ -5,7 +5,7 @@ import { apiFetch } from '../lib/api';
 /** Read in this order so the preseason is in play before the regular season starts. */
 const SEASON_TYPES = ['preseason', 'regular'];
 
-interface PredictionHistoryState {
+export interface PredictionHistoryState {
     strategy: string | null;
     season: string | null;
     /** Season type of the soonest unplayed game. */
@@ -68,7 +68,7 @@ export function selectHistory(sets: SeasonTypeRows[]): Selection {
  * The season's prediction record, read from model_prediction_history: the cached run is
  * replaced nightly. Both season types are read, as they come and go at different times.
  */
-export function usePredictionHistory(): PredictionHistoryState {
+export function useLoadPredictionHistory(): PredictionHistoryState {
     const [state, setState] = useState<PredictionHistoryState>(EMPTY);
 
     useEffect(() => {

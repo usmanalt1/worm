@@ -23,10 +23,8 @@ const PLOT_H = VIEW_H - PAD.top - PAD.bottom;
 const DOT_R = 4;
 
 const tickText = {
-    fontFamily: 'var(--mono)',
     fontSize: 9,
-    fill: 'var(--paper-faint)',
-    letterSpacing: '0.06em',
+    fill: 'var(--text-3)',
 } as const;
 
 // Each measure keeps its own axis: points, a percentage share and possessions per 48
@@ -46,7 +44,7 @@ function Chart({
     if (present.length < 2) {
         return (
             <Panel title={series.label}>
-                <div style={{ fontSize: 13, color: 'var(--paper-faint)' }}>Not enough seasons yet.</div>
+                <div style={{ fontSize: 13, color: 'var(--text-3)' }}>Not enough seasons yet.</div>
             </Panel>
         );
     }
@@ -77,7 +75,7 @@ function Chart({
                     <g key={tick}>
                         <line
                             x1={PAD.left} x2={PAD.left + PLOT_W} y1={toY(tick)} y2={toY(tick)}
-                            stroke="var(--line)" strokeWidth={1}
+                            stroke="var(--rule)" strokeWidth={1}
                         />
                         <text x={PAD.left - 6} y={toY(tick)} textAnchor="end" dominantBaseline="middle" style={tickText}>
                             {series.format(tick)}
@@ -88,11 +86,11 @@ function Chart({
                 {active && (
                     <line
                         x1={toX(active.index)} x2={toX(active.index)} y1={PAD.top} y2={PAD.top + PLOT_H}
-                        stroke="var(--paper-faint)" strokeWidth={1} strokeDasharray="3 4"
+                        stroke="var(--text-3)" strokeWidth={1} strokeDasharray="3 4"
                     />
                 )}
 
-                <polyline points={line} fill="none" stroke="var(--worm)" strokeWidth={2} />
+                <polyline points={line} fill="none" stroke="var(--accent)" strokeWidth={2} />
 
                 {present.map(entry => (
                     <circle
@@ -100,8 +98,8 @@ function Chart({
                         cx={toX(entry.index)}
                         cy={toY(entry.value)}
                         r={hovered === entry.index ? DOT_R + 1.5 : DOT_R}
-                        fill="var(--worm)"
-                        stroke="var(--panel)"
+                        fill="var(--accent)"
+                        stroke="var(--bg)"
                         strokeWidth={1.5}
                         opacity={hovered !== null && hovered !== entry.index ? 0.55 : 1}
                         style={{ transition: 'opacity 120ms, r 120ms', cursor: 'pointer' }}
@@ -125,7 +123,7 @@ export function TrendLines({ seasons, series, empty = 'No seasons on record.' }:
     const [hovered, setHovered] = useState<number | null>(null);
 
     if (seasons.length === 0) {
-        return <div style={{ fontSize: 13, color: 'var(--paper-faint)' }}>{empty}</div>;
+        return <div style={{ fontSize: 13, color: 'var(--text-3)' }}>{empty}</div>;
     }
 
     return (
@@ -136,9 +134,9 @@ export function TrendLines({ seasons, series, empty = 'No seasons on record.' }:
                 ))}
             </div>
 
-            <div style={{ marginTop: 12, minHeight: 18, fontSize: 12, fontFamily: 'var(--mono)', color: 'var(--paper-dim)' }}>
+            <div style={{ marginTop: 12, minHeight: 18, fontSize: 12, color: 'var(--text-2)' }}>
                 {hovered !== null ? (
-                    <span style={{ color: 'var(--paper)' }}>
+                    <span style={{ color: 'var(--text)' }}>
                         {seasons[hovered]}
                         {series.map(one => {
                             const value = one.values[hovered];

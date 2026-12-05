@@ -32,7 +32,7 @@ function LegendKey({ colour, label }: { colour: string; label: string }) {
     return (
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <span style={{ width: 14, height: 8, borderRadius: 2, background: colour }} />
-            <span className="kicker" style={{ color: 'var(--paper-dim)' }}>{label}</span>
+            <span className="label" style={{ color: 'var(--text-2)' }}>{label}</span>
         </span>
     );
 }
@@ -45,8 +45,8 @@ export function DivergingRows({ rows, caption, legend, format = signed }: Diverg
     return (
         <div>
             <div style={{ display: 'flex', gap: 18, marginBottom: 14, flexWrap: 'wrap' }}>
-                <LegendKey colour="var(--cold)" label={legend.down} />
-                <LegendKey colour="var(--hot)" label={legend.up} />
+                <LegendKey colour="var(--bad)" label={legend.down} />
+                <LegendKey colour="var(--good)" label={legend.up} />
             </div>
 
             <div>
@@ -66,7 +66,7 @@ export function DivergingRows({ rows, caption, legend, format = signed }: Diverg
                                 alignItems: 'center',
                                 gap: 12,
                                 padding: '8px 0',
-                                borderBottom: index === rows.length - 1 ? 'none' : '1px solid var(--line)',
+                                borderBottom: index === rows.length - 1 ? 'none' : '1px solid var(--rule)',
                                 opacity: dimmed ? 0.55 : 1,
                                 transition: 'opacity 120ms',
                             }}
@@ -78,10 +78,10 @@ export function DivergingRows({ rows, caption, legend, format = signed }: Diverg
                                 </span>
                             </div>
 
-                            <div style={{ position: 'relative', height: TRACK_HEIGHT, background: 'var(--panel-2)', borderRadius: 2 }}>
+                            <div style={{ position: 'relative', height: TRACK_HEIGHT, background: 'var(--track)', borderRadius: 2 }}>
                                 <div
                                     aria-hidden
-                                    style={{ position: 'absolute', left: '50%', top: -3, bottom: -3, width: 1, background: 'var(--paper-faint)' }}
+                                    style={{ position: 'absolute', left: '50%', top: -3, bottom: -3, width: 1, background: 'var(--text-3)' }}
                                 />
                                 {/* Each side owns half the track, so a full-scale value fills 50%. */}
                                 <div
@@ -100,7 +100,6 @@ export function DivergingRows({ rows, caption, legend, format = signed }: Diverg
 
                             <span
                                 style={{
-                                    fontFamily: 'var(--mono)',
                                     fontSize: 13,
                                     fontWeight: 700,
                                     textAlign: 'right',
@@ -113,10 +112,9 @@ export function DivergingRows({ rows, caption, legend, format = signed }: Diverg
 
                             <span
                                 style={{
-                                    fontFamily: 'var(--mono)',
                                     fontSize: 11,
                                     textAlign: 'right',
-                                    color: 'var(--paper-dim)',
+                                    color: 'var(--text-2)',
                                     fontVariantNumeric: 'tabular-nums',
                                     overflow: 'hidden',
                                     whiteSpace: 'nowrap',
@@ -129,9 +127,9 @@ export function DivergingRows({ rows, caption, legend, format = signed }: Diverg
                 })}
             </div>
 
-            <div style={{ marginTop: 12, minHeight: 18, fontSize: 12, fontFamily: 'var(--mono)', color: 'var(--paper-dim)' }}>
+            <div style={{ marginTop: 12, minHeight: 18, fontSize: 12, color: 'var(--text-2)' }}>
                 {hovered !== null && rows.find((row) => row.id === hovered)?.detail ? (
-                    <span style={{ color: 'var(--paper)' }}>{rows.find((row) => row.id === hovered)?.detail}</span>
+                    <span style={{ color: 'var(--text)' }}>{rows.find((row) => row.id === hovered)?.detail}</span>
                 ) : (
                     <span>{caption}</span>
                 )}

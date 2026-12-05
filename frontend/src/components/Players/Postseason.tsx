@@ -10,12 +10,8 @@ import type { RankedTeamStats } from '../../types/team';
 const MIN_PLAYOFF_GAMES = 5;
 const SHOWN = 5;
 
-interface HomePostseasonProps {
-    index: string;
-}
-
 // The last completed postseason, not the live season: most of the year has no playoff.
-export function HomePostseason({ index }: HomePostseasonProps) {
+export function Postseason() {
     const season = useStatsSeason('playoffs');
     const [players, setPlayers] = useState<RankedPlayerStats[]>([]);
     const [teams, setTeams] = useState<RankedTeamStats[]>([]);
@@ -66,7 +62,6 @@ export function HomePostseason({ index }: HomePostseasonProps) {
     return (
         <section style={{ marginBottom: 'var(--section-gap)' }}>
             <SectionHeader
-                index={index}
                 title="Last Postseason"
                 subtitle={
                     season
@@ -75,7 +70,7 @@ export function HomePostseason({ index }: HomePostseasonProps) {
                 }
                 meta={
                     season && (
-                        <span className="kicker" style={{ color: 'var(--paper-faint)' }}>
+                        <span className="label" style={{ color: 'var(--text-3)' }}>
                             {season} · min {MIN_PLAYOFF_GAMES} games
                         </span>
                     )
@@ -83,7 +78,7 @@ export function HomePostseason({ index }: HomePostseasonProps) {
             />
 
             {!season || loading ? (
-                <div style={{ fontSize: 13, color: 'var(--paper-faint)', padding: '8px 0' }}>
+                <div style={{ fontSize: 13, color: 'var(--text-3)', padding: '8px 0' }}>
                     {season ? 'Reading the postseason…' : 'No postseason on record yet.'}
                 </div>
             ) : (

@@ -1,0 +1,84 @@
+.strip {
+  background: var(--strip-bg);
+  color: var(--strip-text);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 8px 24px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  font-size: 13px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  min-height: 20px;
+}
+
+.game {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.final {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  border-radius: 4px;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  cursor: pointer;
+}
+
+.final:hover:not(:disabled) {
+  background: var(--strip-hover);
+}
+
+.final:focus-visible {
+  outline: 2px solid var(--strip-good);
+  outline-offset: 1px;
+}
+
+.muted {
+  color: var(--strip-muted);
+}
+
+.winner {
+  color: var(--strip-text);
+  font-weight: 600;
+}
+
+.loser {
+  color: var(--strip-muted);
+}
+
+.hit,
+.miss {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.hit {
+  background: var(--strip-good);
+}
+
+/* A ring rather than a dot, so a miss reads without relying on colour. */
+.miss {
+  box-shadow: inset 0 0 0 1.5px var(--strip-bad);
+}
+
+.divider {
+  width: 1px;
+  align-self: stretch;
+  background: var(--strip-muted);
+  opacity: 0.4;
+}

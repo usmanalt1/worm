@@ -1,8 +1,6 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Button, Textarea } from '@mantine/core';
 import { Markdown } from '../ui/Markdown';
-import { HeroStat, PageHero } from '../ui/PageHero';
-import { Panel } from '../ui/Panel';
 import { SectionHeader } from '../ui/SectionHeader';
 import { apiFetch } from '../../lib/api';
 import { useConversation } from '../../hooks/useConversation';
@@ -10,6 +8,12 @@ import type { ConversationExchange } from '../../types/conversation';
 
 // Older entries stored a monotonic clock, which would render as 1970; those get no time.
 const EPOCH_FLOOR_SECONDS = 1e9;
+
+const SUGGESTIONS = [
+    'Who leads the league in scoring this season?',
+    'Which teams have the best defence this season?',
+    "How has Houston's offence changed since last season?",
+];
 
 function askedAt(raw: string): string | null {
     const seconds = Number(raw);
@@ -20,43 +24,18 @@ function askedAt(raw: string): string | null {
         at.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`;
 }
 
-function Note({ children, tone }: { children: ReactNode; tone?: 'lose' }) {
-    return (
-        <div style={{ fontSize: 13, color: tone === 'lose' ? 'var(--lose)' : 'var(--paper-faint)', padding: '8px 0' }}>
-            {children}
-        </div>
-    );
-}
+const anchorFor = (index: number) => `answer-${index}`;
+const muted = { fontSize: 14, color: 'var(--text-3)' } as const;
 
-function Turn({ speaker, bright, children }: { speaker: string; bright?: boolean; children: ReactNode }) {
-    return (
-        <div>
-            <span className="kicker" style={{ color: bright ? 'var(--paper)' : 'var(--paper-faint)' }}>{speaker}</span>
-            <div style={{ marginTop: 6 }}>{children}</div>
-        </div>
-    );
-}
-
-function Exchange({ exchange, lead }: { exchange: ConversationExchange; lead: boolean }) {
+function Earlier({ exchange, index }: { exchange: ConversationExchange; index: number }) {
     const time = askedAt(exchange.time_requested);
-
     return (
-        <Panel accent={lead} style={{ marginBottom: 14 }}>
-            <Turn speaker="You">
-                {/* pre-wrap, not markdown: this is whatever the user typed. */}
-                <p style={{ fontSize: 14, color: 'var(--paper)', whiteSpace: 'pre-wrap' }}>{exchange.question}</p>
-            </Turn>
-            <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--line)' }}>
-                <Turn speaker="Worm" bright>
-                    <Markdown source={exchange.answer} />
-                </Turn>
-            </div>
-            {time && (
-                <div style={{ marginTop: 12, fontFamily: 'var(--mono)', fontSize: 11, color: 'var(--paper-faint)' }}>
-                    {time}
-                </div>
-            )}
-        </Panel>
+        <article id={anchorFor(index)} style={{ borderTop: '1px solid var(--rule)', padding: '18px 0', scrollMarginTop: 16 }}>
+            {/* pre-wrap, not markdown: this is whatever the user typed. */}
+            <h3 style={{ fontSize: 21, margin: 0, whiteSpace: 'pre-wrap' }}>{exchange.question}</h3>
+            {time && <p className="num" style={{ fontSize: 12, color: 'var(--text-3)', margin: '4px 0 10px' }}>{time}</p>}
+            <Markdown source={exchange.answer} />
+        </article>
     );
 }
 
@@ -86,70 +65,100 @@ export function NbaAi() {
         }
     };
 
+    const [latest, ...earlier] = exchanges;
+    const latestTime = latest ? askedAt(latest.time_requested) : null;
+
     return (
-        <div style={{ width: '100%', maxWidth: 1400, margin: '0 auto', paddingBottom: 60 }}>
-            <PageHero
-                eyebrow="Natural Language Stats"
-                title="Ask Worm"
-                blurb="Put a question in plain English. Worm answers off the warehouse it already has, not from memory, and shows the numbers it leaned on."
-            >
-                <HeroStat label="Questions this session" value={loading ? '—' : String(exchanges.length)} />
-            </PageHero>
-
-            <section style={{ marginBottom: 'var(--section-gap)' }}>
-                <SectionHeader
-                    index="01"
-                    title="Your Question"
-                    subtitle="Players, teams, seasons — anything the box scores can settle"
-                />
-
-                <Panel>
-                    <form onSubmit={handleSubmit}>
-                        <Textarea
-                            placeholder="Who had the best season of LeBron's career?"
-                            value={question}
-                            onChange={(event) => setQuestion(event.currentTarget.value)}
-                            minRows={3}
-                            autosize
-                            style={{ marginBottom: 14 }}
-                        />
-                        <Button type="submit" loading={asking} disabled={!question.trim()}>
-                            Ask
-                        </Button>
-                    </form>
-
-                    {askError && <Note tone="lose">{askError}</Note>}
-                </Panel>
-            </section>
-
-            <section style={{ marginBottom: 'var(--section-gap)' }}>
-                <SectionHeader
-                    index="02"
-                    title="Transcript"
-                    subtitle="Everything asked this session, newest first"
-                    meta={
-                        exchanges.length > 0 && (
-                            <span className="kicker">
-                                {exchanges.length} {exchanges.length === 1 ? 'question' : 'questions'}
-                            </span>
-                        )
-                    }
-                />
-
-                {loading && <Note>Reading the transcript…</Note>}
-                {!loading && error && <Note tone="lose">{error}</Note>}
-                {!loading && !error && exchanges.length === 0 && (
-                    <Note>Nothing asked yet. The answers show up here.</Note>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 48 }}>
+            <aside style={{ flex: '1 1 260px', minWidth: 0 }}>
+                <h2 className="label" style={{ fontFamily: 'var(--sans)', marginBottom: 8 }}>Asked so far</h2>
+                {exchanges.length === 0 ? (
+                    <p style={muted}>{loading ? 'Reading the transcript…' : 'Nothing asked yet.'}</p>
+                ) : (
+                    <ol style={{ listStyle: 'none', margin: 0, padding: 0, fontSize: 14 }}>
+                        {exchanges.map((exchange, index) => (
+                            <li key={`${exchange.time_requested}-${exchange.question}`} style={{ borderTop: '1px solid var(--rule)', padding: '9px 0' }}>
+                                <a
+                                    href={`#${anchorFor(index)}`}
+                                    style={{ color: index === 0 ? 'var(--text)' : 'var(--text-2)', fontWeight: index === 0 ? 600 : 400 }}
+                                >
+                                    {exchange.question}
+                                </a>
+                            </li>
+                        ))}
+                    </ol>
                 )}
 
-                {exchanges.map((exchange, index) => (
-                    <Exchange
-                        key={`${exchange.time_requested}-${exchange.question}`}
-                        exchange={exchange}
-                        lead={index === 0}
+                <h2 className="label" style={{ fontFamily: 'var(--sans)', margin: '28px 0 8px' }}>Try asking</h2>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    {SUGGESTIONS.map((suggestion) => (
+                        <button
+                            key={suggestion}
+                            type="button"
+                            onClick={() => setQuestion(suggestion)}
+                            style={{
+                                font: 'inherit', fontSize: 14, textAlign: 'left', color: 'var(--text)',
+                                background: 'var(--surface)', border: 'none', borderRadius: 4,
+                                padding: '10px 12px', minHeight: 44, cursor: 'pointer',
+                            }}
+                        >
+                            {suggestion}
+                        </button>
+                    ))}
+                </div>
+            </aside>
+
+            <div style={{ flex: '999 1 600px', minWidth: 0, maxWidth: 820 }}>
+                <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent)', marginBottom: 8 }}>Ask Worm</p>
+
+                {latest ? (
+                    <article id={anchorFor(0)} style={{ scrollMarginTop: 16 }}>
+                        <h1 style={{ margin: 0, fontSize: 'clamp(28px, 3.4vw, 40px)', whiteSpace: 'pre-wrap' }}>{latest.question}</h1>
+                        {latestTime && <p className="num" style={{ fontSize: 13, color: 'var(--text-3)', margin: '6px 0 0' }}>Answered {latestTime}</p>}
+                        <div style={{ marginTop: 20 }}>
+                            <Markdown source={latest.answer} fontSize={16} />
+                        </div>
+                    </article>
+                ) : (
+                    <>
+                        <h1 style={{ margin: 0 }}>Ask about any player, team or season</h1>
+                        <p style={{ fontFamily: 'var(--serif)', fontSize: 19, color: 'var(--text-2)', marginTop: 12 }}>
+                            Worm answers from the same box scores the rest of the site uses, not from memory, and shows the numbers it used.
+                        </p>
+                    </>
+                )}
+                {!loading && error && <p role="alert" style={{ fontSize: 14, color: 'var(--bad)', marginTop: 12 }}>{error}</p>}
+
+                <form
+                    onSubmit={handleSubmit}
+                    style={{ marginTop: 32, border: '1px solid var(--rule-strong)', borderRadius: 6, padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}
+                >
+                    <Textarea
+                        aria-label="Your question"
+                        placeholder={latest ? 'Ask a follow-up or something new…' : 'Who had the best season of LeBron’s career?'}
+                        value={question}
+                        onChange={(event) => setQuestion(event.currentTarget.value)}
+                        minRows={2}
+                        autosize
+                        variant="unstyled"
+                        styles={{ input: { fontSize: 16 } }}
                     />
-                ))}
-            </section>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+                        <span style={{ fontSize: 13, color: 'var(--text-3)' }}>Answers can take a few seconds.</span>
+                        <Button type="submit" loading={asking} disabled={!question.trim()}>Ask</Button>
+                    </div>
+                </form>
+                {askError && <p role="alert" style={{ fontSize: 14, color: 'var(--bad)', marginTop: 10 }}>{askError}</p>}
+
+                {earlier.length > 0 && (
+                    <section style={{ marginTop: 'var(--section-gap)' }}>
+                        <SectionHeader title="Earlier questions" subtitle="Newest first." />
+                        {earlier.map((exchange, index) => (
+                            <Earlier key={`${exchange.time_requested}-${exchange.question}`} exchange={exchange} index={index + 1} />
+                        ))}
+                    </section>
+                )}
+            </div>
         </div>
     );
 }

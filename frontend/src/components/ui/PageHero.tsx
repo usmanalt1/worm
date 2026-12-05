@@ -1,8 +1,7 @@
 import type { ReactNode } from 'react';
-import { WormPortrait } from './WormMark';
 
 interface PageHeroProps {
-    /** Short kicker above the title, e.g. "NBA Prediction Lab". */
+    /** Short label above the title, e.g. "Predictions · backtest". */
     eyebrow: string;
     title: string;
     blurb: string;
@@ -13,63 +12,33 @@ interface PageHeroProps {
 
 export function HeroStat({ label, value }: { label: string; value: string }) {
     return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            <span className="kicker" style={{ color: 'var(--paper-faint)' }}>{label}</span>
-            <span style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--paper)', textTransform: 'capitalize' }}>
-                {value}
-            </span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <span className="label">{label}</span>
+            <span style={{ fontSize: 14, color: 'var(--text)', textTransform: 'capitalize' }}>{value}</span>
         </div>
     );
 }
 
 export function PageHero({ eyebrow, title, blurb, compact, children }: PageHeroProps) {
     return (
-        <section
-            style={{
-                position: 'relative',
-                display: 'flex',
-                alignItems: 'stretch',
-                justifyContent: 'space-between',
-                gap: 24,
-                overflow: 'hidden',
-                borderBottom: '1px solid var(--line)',
-                marginBottom: compact ? 20 : 'var(--section-gap)',
-                minHeight: compact ? 120 : 200,
-            }}
-        >
-            <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'center', gap: compact ? 10 : 18, padding: compact ? '14px 0' : '24px 0', zIndex: 1 }}>
-                <div>
-                    <div className="kicker" style={{ color: 'var(--worm)', marginBottom: compact ? 6 : 10 }}>{eyebrow}</div>
-                    {/* Clamped rather than fixed: a long title has to survive 1024px and below. */}
-                    <h1
-                        style={{
-                            margin: 0,
-                            fontSize: compact ? 'clamp(30px, 3.6vw, 46px)' : 'clamp(44px, 7vw, 92px)',
-                            lineHeight: 0.85,
-                            letterSpacing: '0.02em',
-                            fontWeight: 700,
-                            color: 'var(--paper)',
-                        }}
-                    >
-                        {title}
-                    </h1>
-                    <p
-                        style={{
-                            marginTop: compact ? 8 : 14,
-                            fontSize: compact ? 13 : 15,
-                            color: 'var(--paper-dim)',
-                            // Wider when compact, so the blurb stays on one or two lines.
-                            maxWidth: compact ? 620 : 440,
-                        }}
-                    >
-                        {blurb}
-                    </p>
-                </div>
-
-                {children && <div style={{ display: 'flex', gap: 28, flexWrap: 'wrap' }}>{children}</div>}
-            </div>
-
-            <WormPortrait height={compact ? 150 : 260} style={{ alignSelf: 'flex-end', marginRight: -12 }} />
+        <section style={{ marginBottom: compact ? 24 : 40 }}>
+            <p style={{ fontSize: 13, fontWeight: 600, color: 'var(--accent)', marginBottom: 8 }}>{eyebrow}</p>
+            <h1 style={{ margin: 0, maxWidth: 900, fontSize: compact ? 'clamp(28px, 3.4vw, 38px)' : undefined }}>
+                {title}
+            </h1>
+            <p
+                style={{
+                    marginTop: 12,
+                    maxWidth: 720,
+                    fontFamily: 'var(--serif)',
+                    fontSize: compact ? 17 : 19,
+                    lineHeight: 1.45,
+                    color: 'var(--text-2)',
+                }}
+            >
+                {blurb}
+            </p>
+            {children && <div style={{ display: 'flex', gap: 28, flexWrap: 'wrap', marginTop: 18 }}>{children}</div>}
         </section>
     );
 }

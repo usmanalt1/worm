@@ -26,18 +26,20 @@ export function AnalyticsScatter({ rows, entity, x, y, empty }: AnalyticsScatter
             const yValue = metricValue(row, y);
             if (xValue === null || yValue === null) return [];
 
+            const team = resolveTeam(row.team);
             return [{
                 id: row.id,
                 label: row.name,
+                shortLabel: entity === 'team' ? team?.abbr : undefined,
                 x: xValue,
                 y: yValue,
-                colour: resolveTeam(row.team)?.colour ?? 'var(--worm)',
+                colour: team?.colour ?? 'var(--accent)',
             }];
         });
-    }, [rows, x, y, xSpec, ySpec, resolveTeam]);
+    }, [rows, x, y, xSpec, ySpec, resolveTeam, entity]);
 
     if (!xSpec || !ySpec) {
-        return <div style={{ fontSize: 13, color: 'var(--paper-faint)' }}>Pick two metrics to plot.</div>;
+        return <div style={{ fontSize: 13, color: 'var(--text-3)' }}>Pick two metrics to plot.</div>;
     }
 
     const noun = entity === 'player' ? 'player' : 'team';

@@ -1,109 +1,99 @@
 ---
 name: worm-design-system
-description: The Worm NBA app's visual design system — tokens, typography, primitives (Panel, SectionHeader, StatCard, Leaderboard, PredictionBar, FormStrip, CalibrationChart) and page anatomy — plus the list of pages that don't match it yet. Use for ANY frontend work in frontend/src: building a new page or section, adding a chart, styling a component, restyling an old page, or when the user says something "looks off", "doesn't match", or wants the site to look consistent. Read before writing any JSX or CSS in this repo.
+description: The Worm NBA app's visual design system ("direction B": light editorial with a scores strip, plus dark mode) — tokens, typography, primitives, page anatomy, and the migration status of each page. Use for ANY frontend work in frontend/src: building a page or section, adding a chart, styling a component, restyling an old page, adding dark-mode support, or when the user says something "looks off", "doesn't match", or wants the site consistent. Read before writing any JSX or CSS in this repo.
 ---
 
-# Worm design system
+# Worm design system — direction B
 
-The home page is the reference implementation. Its look is a dark broadcast scoreboard: deep ink background, flat panels with 1px lines, one loud orange accent, mono uppercase labels, and condensed Oswald numbers. Everything new should look like it was built alongside `components/Home/*`. Anything older should be pulled toward it.
+The look is a data-journalism front page with a sports-app scores strip: white page (or near-black in dark mode), serif headlines, Inter body, hairline rules instead of boxes, and colour only where it means something. The approved target is the design canvas https://claude.ai/artifact/8Xzh7ZL8meBSYCdEGVmWcr (artboards "B · …"). Match it.
 
-Before building, open `src/index.css`, `src/theme.ts`, and `src/components/ui/`. Reuse a primitive before writing new markup.
+The previous look (dark broadcast scoreboard, Oswald all-caps, mono uppercase "kicker" labels, numbered "01" sections, one orange accent) was rejected for looking AI-generated. Don't bring any of it back.
 
 ## Tokens
 
-Never hard-code a hex. Use the CSS variables from `index.css`:
+Defined once in `src/index.css`, with a light and a dark value each, switched by Mantine's `data-mantine-color-scheme` attribute on `<html>`. Never hard-code a hex in a component.
 
-| Role | Variable |
-|---|---|
-| Page background | `--ink` |
-| Raised surface / panel | `--panel` (nested or track: `--panel-2`) |
-| Borders, dividers, gridlines | `--line` |
-| Primary text / values | `--paper` |
-| Secondary text | `--paper-dim` |
-| Tertiary, empty states, axis ticks | `--paper-faint` |
-| Brand accent | `--worm` (`--worm-deep` for gradients only) |
-| Home / away team | `--home` / `--away` |
-| Win / loss, hit / miss | `--win` / `--lose` |
-| Awards, triple-doubles, season highs | `--gold` |
-| Data scale ends (good/hot, bad/cold) | `--hot` / `--cold` |
-| Team identity | `--tc` / `--tt`, set per element from the team colour seed (see `worm-colour`) |
+| Role | Variable | Light | Dark |
+|---|---|---|---|
+| Page background | `--bg` | #ffffff | #121418 |
+| Sunken surface: inputs, chips, hover rows | `--surface` | #f4f6f9 | #1a1d22 |
+| Bar and chart tracks | `--track` | #eef0f3 | #23272e |
+| Hairlines, gridlines, row dividers | `--rule` | #dfe2e7 | #2a2e35 |
+| Section rules, masthead line, table head line | `--rule-strong` | #16191f | #eceef1 |
+| Primary text and values | `--text` | #16191f | #eceef1 |
+| Secondary text, standfirsts | `--text-2` | #424956 | #b3b9c3 |
+| Tertiary text, axis ticks, captions | `--text-3` | #5d6573 | #8c94a1 |
+| Model series, links, good, top-ranked | `--accent` (= `--good`) | #1747c9 | #7aa2ff |
+| Misses, bad, bottom-ranked | `--bad` | #c25414 | #f0a06a |
+| Awards and milestones | `--gold` | #a87a00 | #d8b24c |
+| Scores strip background (dark in both modes) | `--strip-bg` | #16191f | #0a0b0d |
 
-Brand tints use `rgba(232, 98, 44, α)`. Use 0.14 for a leader row and 0.04–0.06 for background washes. That's the only rgba in the system besides the shadow.
+`--good-rgb` and `--bad-rgb` hold the bare channels so shades can carry alpha: `rgba(var(--good-rgb), 0.2)`.
 
-**Accent discipline:** a section gets one *brand* orange thing. That can be the leader row, the hero number, or the accent rule on the lead panel. If everything is orange, nothing is. Team colour (identity), data colour (meaning) and gold (achievement) are separate layers with their own rules. Follow the `worm-colour` skill whenever a component shows a team, a player or a ranked number.
+**Colour discipline.** Blue means the model, a link, or "good". Orange means a miss or "bad". Team colour means identity only (see `worm-colour`). Gold is for milestones. Anything else is greyscale. Prefer blue/orange over red/green: it is colour-blind safe.
 
 ## Typography
 
-- **Headings and big numbers:** Oswald 600, uppercase for h1/h2. `StatCard` values use 28px, or 42px for a hero.
-- **Labels, table heads, axis ticks, eyebrows:** the `.kicker` class (Plex Mono 10px, uppercase, 0.08em tracking). Don't re-create it inline with Mantine `Text` props.
-- **Numbers in rows, scores, percentages:** `var(--mono)` with `fontVariantNumeric: 'tabular-nums'`, so columns don't jitter.
-- **Body:** Inter, inherited. Don't set it.
+- **Headlines (h1, h2, h3, big numbers):** `var(--serif)` = Newsreader, weight 600, sentence case, letter-spacing −0.02em on h1. Never uppercase.
+- **Body, labels, table heads, UI:** `var(--sans)` = Inter, inherited. Labels are 12–13px weight 600 in `--text-3`, sentence case (the `.label` class).
+- **Numbers in tables, scores, percentages:** Inter with `font-variant-numeric: tabular-nums` (the `.num` class) so columns don't jitter. No monospace font.
+- **Standfirst** (the line under a page headline): serif, 18–19px, `--text-2`.
+
+## Page anatomy
+
+1. **Masthead.** "The Worm" in serif, the date line, and nav links along the top, with a `--rule-strong` line under it. A colour-scheme toggle sits at the end of the nav. There's no sidebar.
+2. **Scores strip** above the masthead on every signed-in page: the latest day's final scores (winner bold, a dot for a correct call, a ring for a miss), each a button opening its box score, then the next slate with the model favourite. The Teams page's "Around the league" section (`Teams/AroundTheLeague`) is the fuller version: the last five game days, each game with the model's pick and Correct/Missed. Both join scores to predictions by `game_id`.
+3. **Page head:** a short blue label ("Predictions · backtest"), a serif h1, and a standfirst. Headlines are plain titles for now. Finding-style generated headlines are planned separately, so don't invent copy pipelines.
+4. **Sections:** a 3px `--rule-strong` top rule, a serif h2, and a one-line description. No numbering, no boxes around whole sections.
+5. **Tables:** a `--rule-strong` line under the head, `--rule` between rows, numbers right-aligned in `.num`, and rank shading via `RankCell` with a legend sentence above the table.
 
 ## Layout rules
 
-- **Root font-size is 18px.** Mantine's rem-based shorthands (`w`, `h`, `p`, `m`, `size="xl"`, `Box` props) silently scale by 1.125×. Use plain `div`s with pixel `style` for layout, like `Panel` does. Mantine is fine for inputs (`Select`, `TextInput`, `Textarea`, `SegmentedControl`, `Tabs`, `Button`) and their theming.
-- **Page wrapper:** `width: 100%`, `maxWidth: 1400`, `margin: '0 auto'`, `paddingBottom: 60`.
-- **Sections:** each is a `<section>` with `marginBottom: 'var(--section-gap)'`, opened by `SectionHeader` with a two-digit `index` ("01", "02"…), a `title`, and a one-line `subtitle` that says *what the reader learns*, not what the data is. Filters and legends go in `meta`.
-- **Grids:** `display: grid; gridTemplateColumns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20`, as in `HomeTeamLeaders`. Rows of cards that overflow go in a `.rail` (horizontal scroll, scrollbar hidden until hover).
-- **Radii:** 4px on panels and cards, 2–3px on bars. Nothing rounder.
-- **Spacing:** panel padding is `16px 18px`, and `14px` sits under a panel title. Stick to the existing numbers rather than inventing new ones.
-- Borders are 1px `--line`. The only exception is a 2px `--worm` left rule on a section's lead `Panel` (`accent` prop).
+- **Root font-size is 16px** (Mantine default). Use Mantine layout props or plain CSS freely.
+- **Page container:** `max-width: 1280px; margin: 0 auto; padding: 32px 24px 72px`.
+- **Two-column pages** (story + sidebar): a flex row with `flex-wrap: wrap`, main `flex: 999 1 640px; min-width: 0`, side `flex: 1 1 340px`, so it stacks on phones.
+- **Radii:** 4px on inputs, buttons and chips. Cards are rare. Prefer rules and whitespace.
+- **Mobile:** everything works at 375px. Wide tables scroll inside an `overflow-x: auto` box, and the nav collapses behind a burger.
 
-## Primitives to reuse
+## Primitives (`src/components/ui/`)
 
-- `Panel`: any boxed content. Has a kicker title, `titleMeta` on the right, and an optional `accent`.
-- `SectionHeader`: every top-level section on every page.
-- `StatCard`: single KPI with label, value, and note. Supports `tone` (default/brand/win/lose) and `hero`.
-- `Leaderboard`: any ranked list. Takes a `magnitude` for the zero-based track behind rows.
-- `PredictionBar`: any matchup with probabilities. Away is always on top, home underneath.
-- `FormStrip`: any W/L or hit/miss sequence, oldest → newest.
-- `CalibrationChart`: the reference for how a custom chart should look and behave.
-- `WormMark` / `WormPortrait`: brand. Use sparingly, mostly in heroes and empty states.
+Reuse before writing new markup. Status shows where each sits in the migration.
 
-If a new visual is needed (scatter, line, quadrant), add it to `components/ui/` as a reusable primitive. Don't bury it in a page.
+| Primitive | Job |
+|---|---|
+| `PageHero` | label + h1 + standfirst; `compact` for tool pages |
+| `SectionHeader` | thick rule + serif h2 + description; filters go in `meta` |
+| `StatCard` | large serif number + label + comparison note |
+| `Panel` | a titled block under a 1px rule; `accent` gives the lead one a blue rule |
+| `RankCell` | table cell shaded by league rank (`lib/colour` `shade` + `percentile`) |
+| `AccuracyChart` | rolling hit-rate line; window scales with games; pass `width` when full width |
+| `ScatterPlot` | labels every point (collision-aware) up to 40 points, hover beyond that |
+| `Leaderboard`, `PredictionBar`, `FormStrip`, `CalibrationChart`, `TrendLines`, `DivergingRows`, `FactorBars` | ranked list, matchup, hit/miss run, calibration, small multiples, diverging bars |
+| `TeamChip` | team identity swatch, see `worm-colour` |
+| `ColorSchemeToggle` | light/dark switch |
+| Shell: `Masthead`, `ScoresStrip` (`components/Shell/`) | on every signed-in page |
 
-## Charts
-
-There is no chart library in use. Charts are hand-built from divs/SVG so they inherit the tokens. Keep it that way unless a chart truly needs a library. If one is added, theme it fully to the tokens: no default palettes, no default tooltips, no white backgrounds.
-
-Follow `CalibrationChart`'s conventions:
-- The legend sits above the plot using kicker labels.
-- Gridlines are 1px `--line`, and tracks are `--panel-2`.
-- Axis ticks are kickers in `--paper-faint`.
-- Data uses `--worm` for the primary series. Use team colours when series are teams, `--hot`/`--cold` for diverging values, and `--home`/`--away` or `--win`/`--lose` only when that is literally the meaning.
-- On hover, dim the other series to ~0.55 opacity with a 120ms transition, and put the readout in a mono caption line *below* the chart instead of a floating tooltip.
-- When nothing is hovered, the caption explains how to read the chart in one plain sentence.
-- Bars are zero-based, so gaps aren't exaggerated.
-- Don't rely on red/green alone. Pair colour with shape or length, as `FormStrip` does with full-height hits vs stub misses.
+Charts are hand-built from SVG/divs so they inherit tokens. Conventions: legend above the plot in `.label` style, gridlines in `--rule`, tracks in `--track`, axis ticks in `--text-3`, primary series in `--accent`, a comparison series in `--text-3` dashed, labels written on the chart instead of a floating tooltip where possible, zero-based bars, and never colour alone (pair it with sign, length or shape).
 
 ## Copy and states
 
-- Subtitles and empty states are short, dry, and slightly wry ("No misses on record — yet."). They're never corporate.
-- Every data component handles loading, empty, and error states. Empty text is 13px `--paper-faint` inside the panel, not a blank box.
+- Plain and specific. Subtitles say what the reader learns. No wry microcopy, no "SECURE ENTRY"-style labels.
+- Every data component handles loading, empty and error states. Empty text is 14px `--text-3`.
 - Dates use `toLocaleDateString(undefined, { month: 'short', day: 'numeric' })`. Separators are ` · `.
 
-## Pages that don't match yet
+## Migration status
 
-These are known drift. Fix them when touching the file, or on request:
+The B redesign is complete. Every page uses the tokens above, and the legacy names (`--paper`, `--panel`, `--worm`…), `.kicker` and the numbered `SectionHeader` are gone. Don't reintroduce them. Players' sections live in `components/Players/` and `MostImproved` lives in `components/Analytics/`.
 
-1. **`CollectData/CollectData.tsx`** has Bootstrap hexes (`#007bff`, `#dc3545`, `#28a745`), a `#f8f9fa` light box, and raw `<button>`s. Rebuild it with `SectionHeader`, Mantine `Button` variants, and `Panel`s. It isn't routed in `App.tsx`, so check with the user whether it should exist at all.
-2. **`Predictions/StatTile.tsx`** duplicates `StatCard` using Mantine `Text` props. Replace its usages with `StatCard` and delete it.
-3. **`Predictions/Predictions.tsx`** has a filter row with ad-hoc padding, `SimpleGrid` (rem-scaled), and pill `Tabs` with bold 16px labels that fight the mono tab style in `theme.ts`. Move the filters into `SectionHeader` `meta` or a `Panel`, use a pixel CSS grid for the tiles, and use default-styled tabs.
-4. **`NbaAi/NbaAi.tsx`** has a raw `<h1>`, an unstyled `<p>`, `Text color="red"`, and "Q:/A:" in `<strong>`. Give it a `SectionHeader`, and render the conversation as panels with kicker labels ("You" / "Worm"). Use `--lose` for errors and a mono caption for timestamps.
-5. **`ViewData/ViewDataPage.tsx`** has filters with their own `selectStyle`. Align them with the shared filter treatment and add a `SectionHeader`.
-6. **`ScrollableTrends/Trends.tsx`** is a legacy top-3 strip using Mantine `Box`/`Group`/`ScrollArea` and a nested ternary. It's superseded by `Leaderboard`. Remove it if unused, otherwise rebuild it on `Leaderboard` inside a `.rail`.
-7. **`Auth/AuthPage`** uses a CSS module. Check that it only references the tokens.
-8. **Navbar:** two items share `IconAdjustments` (Predictions and NBAI). Give each page a distinct icon.
+Mantine reads its body, text, dimmed and border colours from our tokens through `cssVariablesResolver` in `theme.ts`. Without it, light mode silently falls back to Mantine's own palette. Filled primary buttons take their text colour from `--mantine-primary-color-contrast` for the same reason.
+
+Market odds and injury lines from the mockups need API fields that don't exist yet. Leave them out rather than faking them.
 
 ## Review checklist
 
-Run this before calling frontend work done:
-
-- [ ] No hex or rgb literals outside `index.css` / `theme.ts` (`grep -rnE "#[0-9a-fA-F]{3,6}" src/components`).
-- [ ] No Mantine rem shorthands for layout.
-- [ ] Every top-level section has a `SectionHeader` with an index.
-- [ ] Labels use `.kicker`, and numbers are mono + tabular.
-- [ ] At most one brand-orange emphasis per section, and every other colour has a named job (team, data, gold).
-- [ ] Loading, empty, and error states exist.
-- [ ] Works at 1024px and below (font-size and `--section-gap` shrink there, so check nothing overflows).
-- [ ] New visuals live in `components/ui/` and are reused, not inlined.
+- [ ] No hex/rgb literals outside `index.css`, `theme.ts` and `lib/colour.ts` (`grep -rnE "#[0-9a-fA-F]{3,6}\b|rgba?\(" src/components`).
+- [ ] Checked in both light and dark mode.
+- [ ] Headlines serif and sentence case. No uppercase labels, no monospace.
+- [ ] Blue/orange carry meaning. Team colour is identity only.
+- [ ] Loading, empty and error states exist.
+- [ ] Works at 1024px and 375px.

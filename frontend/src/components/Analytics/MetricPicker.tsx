@@ -33,17 +33,15 @@ function Chip({ spec, selected, onClick }: { spec: MetricSpec; selected: boolean
                 onClick={onClick}
                 aria-pressed={selected}
                 style={{
-                    fontFamily: 'var(--mono)',
-                    fontSize: 11,
-                    fontWeight: 700,
-                    textTransform: 'uppercase',
-                    letterSpacing: '0.06em',
-                    padding: '5px 9px',
-                    borderRadius: 3,
+                    font: 'inherit',
+                    fontSize: 13,
+                    fontWeight: selected ? 600 : 400,
+                    padding: '5px 12px',
+                    borderRadius: 999,
                     cursor: 'pointer',
-                    background: selected ? 'rgba(232, 98, 44, 0.14)' : 'var(--panel-2)',
-                    border: `1px solid ${selected ? 'var(--worm)' : 'var(--line)'}`,
-                    color: selected ? 'var(--paper)' : 'var(--paper-dim)',
+                    background: selected ? 'rgba(var(--good-rgb), 0.12)' : 'transparent',
+                    border: `1px solid ${selected ? 'var(--accent)' : 'var(--rule)'}`,
+                    color: selected ? 'var(--text)' : 'var(--text-2)',
                     transition: 'background 120ms, border-color 120ms',
                 }}
             >
@@ -81,7 +79,7 @@ export function MetricPicker({ entity, view, metrics, x, y, onMetrics, onAxes }:
             {view === 'scatter' && (
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20, alignItems: 'flex-end' }}>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                        <span className="kicker">X axis</span>
+                        <span className="label">X axis</span>
                         <Select
                             size="xs"
                             style={{ width: 230 }}
@@ -93,7 +91,7 @@ export function MetricPicker({ entity, view, metrics, x, y, onMetrics, onAxes }:
                         />
                     </div>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                        <span className="kicker">Y axis{yInverted ? ' · inverted' : ''}</span>
+                        <span className="label">Y axis{yInverted ? ' · inverted' : ''}</span>
                         <Select
                             size="xs"
                             style={{ width: 230 }}
@@ -109,7 +107,7 @@ export function MetricPicker({ entity, view, metrics, x, y, onMetrics, onAxes }:
 
             {groupsPresent(specs).map(group => (
                 <div key={group}>
-                    <div className="kicker" style={{ marginBottom: 10, color: 'var(--paper-faint)' }}>
+                    <div className="label" style={{ marginBottom: 8 }}>
                         {GROUP_LABELS[group]}
                     </div>
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>

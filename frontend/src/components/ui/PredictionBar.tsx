@@ -2,6 +2,8 @@ import { Panel } from './Panel';
 import { TeamChip } from './TeamChip';
 import { useTeamPair, type TeamColours } from '../../context/TeamColoursProvider';
 
+export const CARD_WIDTH = 284;
+
 interface PredictionBarProps {
     homeTeam: string;
     awayTeam: string;
@@ -11,6 +13,8 @@ interface PredictionBarProps {
     predictedHomeWin?: boolean;
     actualHomeWin?: boolean | null;
     gameDate?: string;
+    /** Fill the grid cell instead of the fixed rail width. */
+    fluid?: boolean;
 }
 
 interface SideProps {
@@ -35,21 +39,20 @@ function Side({ team, pct, pts, colours, picked }: SideProps) {
                     whiteSpace: 'nowrap',
                     fontSize: 13,
                     fontWeight: picked ? 600 : 400,
-                    color: picked ? 'var(--paper)' : 'var(--paper-dim)',
+                    color: picked ? 'var(--text)' : 'var(--text-2)',
                 }}
             >
                 {team}
             </span>
             {typeof pts === 'number' && (
-                <span style={{ fontFamily: 'var(--mono)', fontSize: 13, color: 'var(--paper)', fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ fontSize: 13, color: 'var(--text)', fontVariantNumeric: 'tabular-nums' }}>
                     {pts}
                 </span>
             )}
             <span
                 style={{
-                    fontFamily: 'var(--mono)',
                     fontSize: 12,
-                    color: picked ? 'var(--paper)' : 'var(--paper-dim)',
+                    color: picked ? 'var(--text)' : 'var(--text-2)',
                     fontVariantNumeric: 'tabular-nums',
                     width: 34,
                     textAlign: 'right',
@@ -70,6 +73,7 @@ export function PredictionBar({
     predictedHomeWin,
     actualHomeWin,
     gameDate,
+    fluid = false,
 }: PredictionBarProps) {
     const homePct = Math.round(homeWinProbability * 100);
     const awayPct = 100 - homePct;
@@ -78,15 +82,15 @@ export function PredictionBar({
     const { away, home } = useTeamPair(awayTeam, homeTeam);
 
     return (
-        <Panel style={{ width: 284, flexShrink: 0 }}>
+        <Panel style={{ width: fluid ? '100%' : CARD_WIDTH, flexShrink: 0 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-                <span className="kicker">
+                <span className="label">
                     {gameDate ? new Date(gameDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''}
                 </span>
                 {hasResult && (
                     <span
-                        className="kicker"
-                        style={{ color: correct ? 'var(--win)' : 'var(--lose)', fontWeight: 600 }}
+                        className="label"
+                        style={{ color: correct ? 'var(--good)' : 'var(--bad)', fontWeight: 600 }}
                     >
                         {correct ? '✓ Hit' : '✕ Miss'}
                     </span>

@@ -23,7 +23,7 @@ export function FormStrip({ form }: FormStripProps) {
                     alignItems: 'flex-end',
                     gap: 3,
                     height: TRACK_HEIGHT,
-                    borderBottom: '1px solid var(--line)',
+                    borderBottom: '1px solid var(--rule)',
                     paddingBottom: 2,
                 }}
             >
@@ -48,7 +48,7 @@ export function FormStrip({ form }: FormStripProps) {
                                 width: '100%',
                                 height: prediction.hit ? TRACK_HEIGHT - 8 : MISS_HEIGHT,
                                 borderRadius: '2px 2px 0 0',
-                                background: prediction.hit ? 'var(--win)' : 'var(--lose)',
+                                background: prediction.hit ? 'var(--good)' : 'var(--bad)',
                                 opacity: hovered === null || hovered === index ? 1 : 0.4,
                                 transition: 'opacity 120ms',
                             }}
@@ -63,21 +63,20 @@ export function FormStrip({ form }: FormStripProps) {
                     justifyContent: 'space-between',
                     marginTop: 8,
                     fontSize: 11,
-                    color: 'var(--paper-dim)',
-                    fontFamily: 'var(--mono)',
+                    color: 'var(--text-2)',
                     minHeight: 16,
                 }}
             >
                 {active ? (
-                    <span style={{ color: 'var(--paper)' }}>
+                    <span style={{ color: 'var(--text)' }}>
                         {new Date(active.game_date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                         {'  '}
                         {parseAwayTeam(active.matchup, active.home_team_name)} @ {active.home_team_name}
                         {'  ·  '}
                         {Math.round(active.confidence * 100)}% confident
                         {'  ·  '}
-                        <span style={{ color: active.hit ? 'var(--win)' : 'var(--lose)' }}>
-                            {active.hit ? 'HIT' : 'MISS'}
+                        <span style={{ color: active.hit ? 'var(--good)' : 'var(--bad)' }}>
+                            {active.hit ? 'Hit' : 'Miss'}
                         </span>
                     </span>
                 ) : (

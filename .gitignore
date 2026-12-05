@@ -137,4 +137,4 @@ dist-ssr
 
 # claude
 .claude/
-
+.playwright-mcp/

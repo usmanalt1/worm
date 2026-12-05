@@ -7,7 +7,7 @@ import csv
 import itertools
 import sys
 
-PANEL = "#1b252b"
+PANEL = "#121418"  # dark-mode --bg; light mode is fixed at runtime by ensureContrast
 MIN_CONTRAST = 3.0  # WCAG non-text contrast for fills, rules and chips
 CLASH_DISTANCE = 45  # RGB distance under which two teams are too similar side by side
 

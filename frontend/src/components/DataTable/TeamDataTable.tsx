@@ -29,11 +29,11 @@ export default function TeamDataTable({ teamData = [] }: { teamData: SeasonTeamS
                 { accessor: 'team_name', title: header('Team', 'Team name'), sortable: true, width: 200, cellsStyle: () => nameCellStyle },
                 {
                     accessor: 'wins', title: header('W', 'Wins'), sortable: true, width: 62, textAlign: 'right',
-                    cellsStyle: () => ({ ...cellStyle, color: 'var(--win)' }),
+                    cellsStyle: () => ({ ...cellStyle, color: 'var(--good)' }),
                 },
                 {
                     accessor: 'losses', title: header('L', 'Losses'), sortable: true, width: 62, textAlign: 'right',
-                    cellsStyle: () => ({ ...cellStyle, color: 'var(--lose)' }),
+                    cellsStyle: () => ({ ...cellStyle, color: 'var(--bad)' }),
                 },
                 ...statColumns<SeasonTeamStats>(),
             ]}

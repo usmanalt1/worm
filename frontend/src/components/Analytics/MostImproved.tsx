@@ -6,7 +6,7 @@ import { apiFetch } from '../../lib/api';
 /** Both sides of the comparison need 20 games, which no postseason run reaches. */
 const SUPPORTED_SEASON_TYPES = ['regular'];
 
-export function HomeMostImproved({ seasonType = 'regular' }: { seasonType?: string } = {}) {
+export function MostImproved({ seasonType = 'regular' }: { seasonType?: string } = {}) {
     const [players, setPlayers] = useState<MostImprovedPlayer[]>([]);
     const [teams, setTeams] = useState<MostImprovedTeam[]>([]);
 
@@ -46,7 +46,7 @@ export function HomeMostImproved({ seasonType = 'regular' }: { seasonType?: stri
 
     if (!supported) {
         return (
-            <div style={{ fontSize: 13, color: 'var(--paper-faint)', padding: '8px 0' }}>
+            <div style={{ fontSize: 13, color: 'var(--text-3)', padding: '8px 0' }}>
                 Regular season only — the comparison needs 20 games either side, and a
                 postseason run never gets there.
             </div>

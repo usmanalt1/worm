@@ -8,10 +8,6 @@ import type { HotColdRow } from '../../types/hotCold';
 
 type Scope = 'Players' | 'Teams';
 
-interface HomeHotColdProps {
-    index: string;
-}
-
 function signed(value: number | null | undefined, digits = 1): string {
     if (value === null || value === undefined) return '—';
     return `${value > 0 ? '+' : ''}${value.toFixed(digits)}`;
@@ -40,7 +36,7 @@ function teamRow(row: HotColdRow): DivergingRow {
     };
 }
 
-export function HomeHotCold({ index }: HomeHotColdProps) {
+export function HotCold() {
     const [scope, setScope] = useState<Scope>('Players');
     const { data, loading, error } = useHotAndCold();
 
@@ -57,7 +53,6 @@ export function HomeHotCold({ index }: HomeHotColdProps) {
     return (
         <section style={{ marginBottom: 'var(--section-gap)' }}>
             <SectionHeader
-                index={index}
                 title="Hot & Cold"
                 subtitle={
                     forPlayers
@@ -67,7 +62,7 @@ export function HomeHotCold({ index }: HomeHotColdProps) {
                 meta={
                     <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                         {season && (
-                            <span className="kicker" style={{ color: 'var(--paper-faint)' }}>
+                            <span className="label" style={{ color: 'var(--text-3)' }}>
                                 {season}{data?.season_is_fallback ? ' final' : ''}
                             </span>
                         )}
@@ -117,7 +112,7 @@ export function HomeHotCold({ index }: HomeHotColdProps) {
 
 function Empty({ children, tone }: { children: React.ReactNode; tone?: 'lose' }) {
     return (
-        <div style={{ fontSize: 13, color: tone === 'lose' ? 'var(--lose)' : 'var(--paper-faint)', padding: '8px 0' }}>
+        <div style={{ fontSize: 13, color: tone === 'lose' ? 'var(--bad)' : 'var(--text-3)', padding: '8px 0' }}>
             {children}
         </div>
     );

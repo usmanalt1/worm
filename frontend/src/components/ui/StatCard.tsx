@@ -11,39 +11,31 @@ interface StatCardProps {
 }
 
 const TONE_COLOR: Record<NonNullable<StatCardProps['tone']>, string> = {
-    default: 'var(--paper)',
-    brand: 'var(--worm)',
-    win: 'var(--win)',
-    lose: 'var(--lose)',
+    default: 'var(--text)',
+    brand: 'var(--accent)',
+    win: 'var(--good)',
+    lose: 'var(--bad)',
 };
 
 export function StatCard({ label, value, note, tone = 'default', hero = false }: StatCardProps) {
     return (
-        <div
-            style={{
-                border: '1px solid var(--line)',
-                background: 'var(--panel)',
-                borderRadius: 4,
-                padding: hero ? '18px 20px' : '14px 16px',
-                minWidth: 0,
-            }}
-        >
-            <div className="kicker" style={{ marginBottom: 8 }}>{label}</div>
+        <div style={{ borderTop: '1px solid var(--rule)', paddingTop: 10, minWidth: 0 }}>
+            <div className="label">{label}</div>
             <div
+                className="num"
                 style={{
-                    fontFamily: "'Oswald', sans-serif",
-                    fontSize: hero ? 42 : 28,
+                    fontFamily: 'var(--serif)',
+                    fontSize: hero ? 48 : 34,
                     fontWeight: 600,
-                    lineHeight: 1,
-                    letterSpacing: '-0.01em',
+                    lineHeight: 1.05,
+                    marginTop: 4,
                     color: TONE_COLOR[tone],
-                    fontVariantNumeric: 'tabular-nums',
                 }}
             >
                 {value}
             </div>
             {note && (
-                <div style={{ fontSize: 12, color: 'var(--paper-dim)', marginTop: 8, lineHeight: 1.35 }}>
+                <div style={{ fontSize: 13, color: 'var(--text-2)', marginTop: 4, lineHeight: 1.35 }}>
                     {note}
                 </div>
             )}

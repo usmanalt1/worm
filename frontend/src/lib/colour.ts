@@ -2,15 +2,15 @@
 const NEUTRAL_LOW = 0.425;
 const NEUTRAL_HIGH = 0.575;
 const MIN_ALPHA = 0.08;
-const MAX_ALPHA = 0.5;
+const MAX_ALPHA = 0.32;
 
-/** Channels of --hot / --cold in index.css, split out so a shade can carry an alpha. */
-const HOT_RGB = '232, 98, 44';
-const COLD_RGB = '62, 142, 222';
+/** --on-colour-dark / --on-colour-light in index.css, the only two text colours a chip uses. */
+const ON_COLOUR_DARK_HEX = '#16191f';
+const ON_COLOUR_LIGHT_HEX = '#ffffff';
 
-/** --ink and --paper, the only two text colours a chip ever uses. */
-const INK_HEX = '#0b1013';
-const PAPER_HEX = '#edeae1';
+/** Light-mode --bg, which 25 of the seed's team colours fall under 3:1 against. */
+export const LIGHT_BG_HEX = '#ffffff';
+const MIN_FILL_CONTRAST = 3;
 
 /** Two team colours closer than this read as one colour side by side. */
 export const CLASH_DISTANCE = 45;
@@ -80,7 +80,7 @@ export function shade(p: number): string {
         : (NEUTRAL_LOW - p) / NEUTRAL_LOW;
     const alpha = MIN_ALPHA + clamp01(distance) * (MAX_ALPHA - MIN_ALPHA);
 
-    return `rgba(${hot ? HOT_RGB : COLD_RGB}, ${alpha.toFixed(3)})`;
+    return `rgba(var(${hot ? '--good-rgb' : '--bad-rgb'}), ${alpha.toFixed(3)})`;
 }
 
 /** Splits a signed value into a direction and a bar width against a fixed scale. */
@@ -93,7 +93,7 @@ export function diverging(delta: number, maxAbs: number): { side: DivergingSide;
 }
 
 export function divergingColour(side: DivergingSide): string {
-    return side === 'up' ? 'var(--hot)' : 'var(--cold)';
+    return side === 'up' ? 'var(--good)' : 'var(--bad)';
 }
 
 export function rgbDistance(a: string, b: string): number {
@@ -114,20 +114,43 @@ function contrast(a: number, b: number): number {
     return (hi + 0.05) / (lo + 0.05);
 }
 
-const INK_LUMINANCE = luminanceOf(INK_HEX);
-const PAPER_LUMINANCE = luminanceOf(PAPER_HEX);
+const ON_DARK_LUMINANCE = luminanceOf(ON_COLOUR_DARK_HEX);
+const ON_LIGHT_LUMINANCE = luminanceOf(ON_COLOUR_LIGHT_HEX);
 
 /**
- * Readable text colour to sit on `hex`. Picks the better of --ink and --paper rather
- * than cutting at luminance 0.5: those two cross over at 0.166, and a 0.5 cut puts pale
- * text on mid-bright colours like Minnesota's green at 1.9:1.
+ * Readable text colour to sit on `hex`. Picks whichever of the two has more contrast
+ * rather than cutting at luminance 0.5, which puts pale text on mid-bright greens at 1.9:1.
  */
 export function chipText(hex: string): string {
     const rgb = parseHex(hex);
-    if (!rgb) return 'var(--paper)';
+    if (!rgb) return 'var(--on-colour-light)';
 
     const luminance = relativeLuminance(rgb);
-    return contrast(luminance, INK_LUMINANCE) >= contrast(luminance, PAPER_LUMINANCE)
-        ? 'var(--ink)'
-        : 'var(--paper)';
+    return contrast(luminance, ON_DARK_LUMINANCE) >= contrast(luminance, ON_LIGHT_LUMINANCE)
+        ? 'var(--on-colour-dark)'
+        : 'var(--on-colour-light)';
+}
+
+function toHex([r, g, b]: [number, number, number]): string {
+    return '#' + [r, g, b].map(c => Math.round(c).toString(16).padStart(2, '0')).join('');
+}
+
+/** Mixes `hex` toward black or white, 5% at a time, until it reaches 3:1 against `background`. */
+export function ensureContrast(hex: string, background: string): string {
+    const rgb = parseHex(hex);
+    const bg = parseHex(background);
+    if (!rgb || !bg) return hex;
+
+    const bgLuminance = relativeLuminance(bg);
+    const target = bgLuminance > 0.5 ? 0 : 255;
+    let current = rgb;
+    for (let step = 0; step < 20; step++) {
+        if (contrast(relativeLuminance(current), bgLuminance) >= MIN_FILL_CONTRAST) break;
+        current = [
+            current[0] + (target - current[0]) * 0.05,
+            current[1] + (target - current[1]) * 0.05,
+            current[2] + (target - current[2]) * 0.05,
+        ];
+    }
+    return toHex(current);
 }
