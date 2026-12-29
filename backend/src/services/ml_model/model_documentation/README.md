@@ -9,7 +9,7 @@ One class, `ModelTraner`, does both jobs. The only difference is `mode`:
 | Trains on | every *other* season | every game played so far, this season included |
 | Predicts | the chosen season's games, which already have results | the games with no result yet |
 | Produces | accuracy / log loss / brier / auc | probabilities only, no metrics |
-| Triggered by | the Predictions page, or the weekly Dagster job | the nightly Dagster job at 09:00 London |
+| Triggered by | the Predictions page, or `backtest_pipeline` | `nightly_pipeline`, then `pregame_pipeline` before games |
 
 Everything else — the data, the features, the Elo ratings — is identical. That is
 deliberate: a backtest is only informative if it builds its features the same way the
@@ -17,8 +17,8 @@ live run does.
 
 ## What the model reads
 
-`load_data` in [models/model_trainer.py](models/model_trainer.py) pulls nine tables through
-Django. All but the last are `managed = False` views onto `nba_marts.*`; `teams_roster` is
+`load_data` in [models/model_trainer.py](../models/model_trainer.py) pulls nine tables through
+Django, and the constructor reads a tenth, `mart_game_availability`. All but `teams_roster` are `managed = False` views onto `nba_marts.*`; that one is
 the raw ingest table in `public.*`, written by the collector rather than by dbt:
 
 | Table | Used for |
@@ -32,8 +32,9 @@ the raw ingest table in `public.*`, written by the collector rather than by dbt:
 | `mart_player_value` | each player's game score and its 20-game trailing average |
 | `dim_rosters` | who was on a team between which dates, for *played* games |
 | `teams_roster` | today's roster snapshot, for games not yet played |
+| `mart_game_availability` | who the official injury report listed for each game, and as what |
 
-The last four are filtered by the transformer that reads them rather than by
+The last five are filtered by the transformer that reads them rather than by
 `_select_frames`, because each is keyed on `game_id` or resolved as-of a date.
 
 `teams_roster` used to be keyed on `(team_id, player_id, season_id)`, so a traded player
@@ -54,7 +55,7 @@ mode possible: an unplayed game is a real row with `home_wl` null.
 ## From a game to a feature row
 
 Six transformers run in order, each feeding the next
-([models/model_trainer.py](models/model_trainer.py), `_build_regular_transformers`):
+([models/model_trainer.py](../models/model_trainer.py), `_build_regular_transformers`):
 
 1. **`GamesTransformer`** — splits each game into two team rows, one home, one away.
    1230 games become 2460 team-games.
@@ -64,7 +65,8 @@ Six transformers run in order, each feeding the next
 3. **`PlayersTransformer`** — adds star-player counts per side.
 4. **`TeamStrengthTransformer`** — adds the two Elo features.
 5. **`ScheduleLoadTransformer`** — adds travel and congestion.
-6. **`RosterValueTransformer`** — adds the minutes-weighted value of each rotation.
+6. **`RosterValueTransformer`** — adds the minutes-weighted value of each rotation, and how
+   much of it the injury report rules out.
 
 Only the last transformer's frame survives: `build()` loops the list and keeps the final
 `model_df`, so each one must carry its predecessor's columns through.
@@ -99,10 +101,10 @@ modes — `mode` changes only which rows train and which get predicted, never wh
 are read. That is the point: a backtest that measured a richer feature set than the live
 run would be measuring a model that never ships.
 
-### Regular season and preseason — 26 features
+### Regular season and preseason — 27 features
 
 Every feature is home minus away. `x` below means the per-team value before the
-subtraction. Worked examples with real numbers for the three awkward ones are in
+subtraction. Worked examples with real numbers for the awkward ones are in
 [FEATURES.md](FEATURES.md).
 
 | # | Feature | How `x` is worked out | From |
@@ -118,7 +120,8 @@ subtraction. Worked examples with real numbers for the three awkward ones are in
 | 23 | `diff_altitude_gain` | metres of altitude gained from the previous venue | " |
 | 24 | `diff_games_prev_7d` | games played in the previous 7 days | " |
 | 25 | `diff_road_trip_game` | how deep into a road trip this game is | " |
-| 26 | `diff_roster_value` | `sum(value_pre * minutes_pre)` over the top 8 by `minutes_pre`, `/ 240`. [Worked](FEATURES.md#roster-value--feature-26) | `RosterValueTransformer` |
+| 26 | `diff_roster_value` | `sum(value_pre * minutes_pre)` over the top 8 available players by `minutes_pre`, `/ 240`. [Worked](FEATURES.md#roster-value--features-26-and-27) | `RosterValueTransformer` |
+| 27 | `diff_missing_value` | the same sum with everyone counted, minus feature 26: what the players ruled out took with them. [Worked](FEATURES.md#with-the-injury-report) | " |
 
 The numbering is only so the rest of this document can refer to a feature by one; the
 actual column order is whatever the transformers append in, which matters to nothing.
@@ -131,8 +134,9 @@ off the schedule rather than off any box score.
 ### Playoffs — 30 features
 
 The 10 features from `PlayersTransformer`, `TeamStrengthTransformer` and
-`ScheduleLoadTransformer` (16–25 above) carry over unchanged. `diff_roster_value` does
-**not** — the playoff chain omits that transformer. `PlayoffBoxscoreTransformer` supplies
+`ScheduleLoadTransformer` (16–25 above) carry over unchanged. `diff_roster_value` and
+`diff_missing_value` do **not** — the playoff chain omits that transformer, so playoff
+predictions ignore injuries. `PlayoffBoxscoreTransformer` supplies
 the rest:
 
 | Feature | Meaning |
@@ -160,7 +164,8 @@ rows take the right column:
 | form, 1–13 | expanding mean of the team's prior games, `shift(1)` | the same mean, frozen at the last played game |
 | stars, 16–18 | that game's own star count | `pre_top{k}`, the season-to-date average count |
 | Elo and form, 19–20 | own `elo_pre` / `form_adj_margin` | last rated game's `elo_post` / `form_adj_margin_post` |
-| roster value, 26 | roster window from `dim_rosters` | today's `teams_roster` snapshot |
+| roster, 26–27 | roster window from `dim_rosters` | today's `teams_roster` snapshot |
+| injuries, 26–27 | the last report before the cutoff | **the same rule**, so a game further out than the reports go counts everyone as fit |
 
 Two consequences worth holding onto:
 
@@ -171,17 +176,39 @@ below. What does keep moving is the shrinkage weight — `games_so_far` grows wi
 schedule — so a later future game leans a little further off those same numbers and a
 little less on last season.
 
-**`diff_roster_value` is the one feature that reacts to a transaction.** Everything else
+**The two roster features are the only ones that react to news.** Everything else
 is derived from games played, so a team that signs a star carries no trace of it until
 they take the court. `RosterValueTransformer` reads `teams_roster` for unplayed games
 precisely to close that gap, and values each player off `mart_player_value`, whose
 20-game window deliberately crosses seasons so a player arrives already rated.
 
+### Where the injury report comes in
+
+`mart_team_game_report_status` picks one official NBA injury report per game, and
+`mart_game_availability` lists the players on it.
+
+- **The cutoff is an hour before tip-off**, or 04:00 ET on game day when the tip time is
+  unknown. Every run uses the last report before it, so a backtest never sees a report that a
+  live run could not have.
+- **Only `Out` and `Doubtful` count as missing.** Players listed Out went on to play 0.4% of
+  the time and Doubtful 6.3%, but Questionable played 53.5%, so they stay in.
+- **The next man up is counted.** The rotation is rated again without the missing players, so
+  a ninth man takes the empty place. `missing_value` can therefore be slightly negative, when
+  the replacement plays fewer minutes but is worth more.
+- **A team that has not filed yet** keeps the `Out` players from its last report, if that was
+  for a game in the previous 7 days.
+- **No report at all means nobody is missing**, so `diff_missing_value` is 0 for that game.
+  That covers all of 2017-18 and over a third of 2018-19, when the archive starts.
+
+`ModelTraner(use_injury_reports=False)` gives the 26-feature model without any of this, for
+comparing the two.
+
 ### Features deliberately *not* in the list
 
-- **Injuries and availability.** The feed only starts 2026-10-18, which is not enough
-  snapshots to build a feature from yet. `diff_roster_value` is the nearest thing: it
-  knows who is *on* the roster, not who is fit to play.
+- **The daily injury feed** (`player_injuries`). It only starts 2026-10-18, which is too
+  little history to train on. The official reports are a separate source, going back to
+  2018-19.
+- **Questionable and Probable players.** They count as fit, for the reason above.
 - **Who actually suited up.** `RosterValueTransformer` uses roster windows rather than box
   scores on purpose — the players who appeared in a game encode that night's injuries and
   rest, which no live prediction can know.
@@ -192,7 +219,7 @@ precisely to close that gap, and values each player off `mart_player_value`, who
 
 ## Elo and form
 
-Built by [../ratings/team_strength_service.py](../ratings/team_strength_service.py) into
+Built by [../ratings/team_strength_service.py](../../ratings/team_strength_service.py) into
 `mart_team_strength`. Two measures per team per game, each stored twice — as it stood
 *before* the game, and as it stood once that game was counted:
 
@@ -242,8 +269,7 @@ backtest is to measure how often they are right across a whole season, not per g
 
 Two edges worth knowing, because both bit us:
 
-- **Elo carries over, damped**, by `CARRYOVER = 0.75` — worked through with real numbers
-  worked through with real numbers in [FEATURES.md](FEATURES.md#what-a-new-season-starts-from).
+- **Elo carries over, damped**, by `CARRYOVER = 0.75` — worked through with real numbers in [FEATURES.md](FEATURES.md#what-a-new-season-starts-from).
 - **Form needs 3 games** (`MIN_FORM_GAMES`). Each team's first 3 games of a season have
   no form value at all. `TeamStrengthTransformer` fills the missing *difference* with 0
   — "no form edge either way" — rather than dropping the game. It used to drop it, which
@@ -305,7 +331,7 @@ predictions, running from 20 October 2026 to 11 April 2027.
 
 **Every future game shares one rating snapshot per team.** `mart_team_strength` only has
 rows for *completed* games, so a game in April has no rating row of its own.
-[features/team_strength_transformer.py](features/team_strength_transformer.py) resolves
+[features/team_strength_transformer.py](../features/team_strength_transformer.py) resolves
 each team-game in one of two ways, and the distinction is the whole ballgame:
 
 | the game is | it reads | why |
@@ -327,9 +353,10 @@ Two more rules on the inherited path:
   same treatment the first three games of any season get.
 
 So a game three weeks out is predicted with today's numbers, and tomorrow's pipeline
-re-predicts it with tomorrow's.
+re-predicts it with tomorrow's. On game day, `pregame_pipeline` predicts it once more with the
+latest injury report.
 
-That is the whole reason for the dependency in [../../../../dagster/assets.py](../../../../dagster/assets.py):
+That is the whole reason for the dependency in [../../../../dagster/assets.py](../../../../../dagster/assets.py):
 
 ```python
 def live_predictions(context, config, dbt_marts: dict, team_strength: dict):
@@ -341,7 +368,7 @@ games with ratings that ignore last night's results.
 
 ## Where it runs and where the output goes
 
-The nightly job at 09:00 London (04:00 ET, after the last west-coast game):
+The nightly job, at 06:30 London in production and 09:00 in local Dagster:
 
 ```
 latest_nba_data      NBA API      -> object storage
@@ -351,13 +378,23 @@ team_strength        Elo walk     -> nba_marts.mart_team_strength
 live_predictions     ModelTraner  -> Redis + model_prediction_history
 ```
 
+The pregame job, hourly on game days but only when a game is about to start:
+
+```
+todays_injury_reports    official NBA reports -> object storage
+pregame_postgres_tables  storage              -> Postgres public.*
+injury_report_marts      dbt build            -> the injury models only
+pregame_predictions      ModelTraner          -> Redis + model_prediction_history
+```
+
 Live predictions land in two places:
 
 - **Redis**, under `model_run_cache_key(...)`, TTL 26 hours — long enough that one run
   survives until the next replaces it, short enough that a failed pipeline serves nothing
   rather than yesterday's slate.
-- **`model_prediction_history`** in Postgres, one row per game, upserted. An unplayed
-  game's prediction is refreshed every night; once the game has a result,
+- **`model_prediction_history`** in Postgres, upserted, with one row per game for each
+  `source`: `nightly` and `pregame`. Readers take whichever was written last. An unplayed
+  game's prediction is refreshed by every run; the pregame run skips games past tip-off, and once the game has a result,
   `persist_predictions` skips it, freezing what the model actually said before tip-off.
   Overwriting it later would be hindsight. That table is what grades the model over time
   and what `best_strategy` reads to pick which run the homepage opens on.
@@ -373,9 +410,29 @@ Backtests from the Predictions page cache per user, under
 on load**, so after changing anything upstream you must press Run again — a plain reload
 shows the previous run.
 
-There is also a weekly `backtest_pipeline` (Mondays 11:00, stopped by default, useful out
-of season or after a model change). It selects `backtest_scorecard` alone, so it reuses
+There is also a weekly `backtest_pipeline` (Mondays 11:00 in local Dagster, stopped by default,
+useful out of season or after a model change). It selects `backtest_scorecard` alone, so it reuses
 whatever marts and ratings the last nightly left behind rather than rebuilding them.
+
+## Why the model picked a game
+
+Each live prediction is stored with what every feature contributed to it, in
+`feature_contributions`. [explanations/](../explanations/) turns that into the breakdown the
+app shows:
+
+| Strategy | How a contribution is worked out |
+|---|---|
+| `logistic_regression` | the scaled feature times its coefficient, in log-odds |
+| `random_forest` | SHAP values, in probability |
+
+`explain()` adds the features up into groups such as Team strength, Season form and Roster &
+availability, then walks from a typical game's probability to this one's, biggest group first.
+For logistic regression, it averages each group's effect over every order the groups could be
+added in, because the same log-odds push is worth less near 0% or 100%.
+
+A new feature needs an entry in [explanations/features.py](../explanations/features.py), or it
+shows under "Other" and logs a warning. If the breakdown fails, the prediction is still stored
+without one.
 
 ## Things that bite
 
@@ -402,6 +459,10 @@ whatever marts and ratings the last nightly left behind rather than rebuilding t
   features slightly better-informed than the live run's, which flatters the metric by an
   amount nothing here measures. `RosterValueTransformer` avoids the same trap by reading
   roster windows instead of box scores; features 16–18 predate that decision.
+- **A roster window ends at a player's last game.** For played games, `dim_rosters` counts a
+  player only between their first and last game with the team. Someone who got hurt and never
+  returned that season drops off the roster, so they add nothing to `diff_missing_value` even
+  while listed Out. A star rested on the final day vanishes the same way.
 - **Watch the warning list.** `_validate_season_completeness` checks for unplayed games
   and for teams with fewer games than their peers, and the result carries `warnings`
   through to the UI. A team short of 82 games means `dim_games` lost something upstream.

@@ -1,6 +1,6 @@
 # Worked examples: how a feature's number is arrived at
 
-Three features where the stored number is hard to trace back to its inputs. Every figure
+The features where the stored number is hard to trace back to its inputs. Every figure
 below was read out of the live pipeline, not derived by hand, so if you change a constant
 and these stop reproducing, that is the change doing something rather than rounding drift.
 
@@ -12,7 +12,7 @@ The feature reference itself is in [README.md](README.md#the-feature-set).
 
 Every rating in the mart is the result of replaying every game in order from a standing
 start. Four constants do the work, all in
-[../ratings/team_strength_constants.py](../ratings/team_strength_constants.py):
+[../ratings/team_strength_constants.py](../../ratings/team_strength_constants.py):
 
 ```
 START  = 1500   every team's first ever rating
@@ -21,7 +21,7 @@ K      = 20     the base size of one game's move
 HOME_ADVANTAGE = 56
 ```
 
-One game updates both teams in four steps ([`_accumulate`](../ratings/team_strength_service.py)):
+One game updates both teams in four steps ([`_accumulate`](../../ratings/team_strength_service.py)):
 
 ```
 edge     = home_elo - away_elo + HOME_ADVANTAGE
@@ -146,7 +146,7 @@ has no prior season at all (`prior_season_x` is null) the blend is skipped and t
 this-season value is used, which is why a team's genuinely first games can be dropped
 downstream rather than blended.
 
-## Roster value — feature 26
+## Roster value — features 26 and 27
 
 ### The arithmetic
 
@@ -154,7 +154,7 @@ downstream rather than blended.
 roster_value = sum(value_pre * minutes_pre for the top 8 by minutes_pre) / 240
 ```
 
-New York's rotation for the 2026-27 opener, each player's `value_pre` and `minutes_pre`
+New York's rotation for the 2026-27 opener, before any injuries are taken out, each player's `value_pre` and `minutes_pre`
 being their last known 20-game averages from `mart_player_value`:
 
 | player | `value_pre` | `minutes_pre` | product |
@@ -184,3 +184,39 @@ Ranking on `minutes_pre` rather than on value is deliberate: it asks who will ac
 not who is best. A high-value player on 12 minutes a night should not count the same as a
 starter.
 
+### With the injury report
+
+Players listed `Out` or `Doubtful` are removed, and the top 8 is picked again from whoever is
+left. Denver at home to Milwaukee, 11 January 2026 (`game_id` 0022500554):
+
+| player | `value_pre` | `minutes_pre` | product | report | counted? |
+|---|---|---|---|---|---|
+| Jamal Murray | 22.13 | 35.85 | 793.2 | Questionable | yes |
+| Nikola Jokić | 30.59 | 35.70 | 1092.1 | **Out** | no |
+| Cameron Johnson | 10.46 | 32.35 | 338.4 | **Out** | no |
+| Christian Braun | 11.56 | 31.90 | 368.8 | Probable | yes |
+| Peyton Watson | 11.79 | 31.70 | 373.7 | — | yes |
+| Tim Hardaway Jr. | 11.09 | 29.55 | 327.7 | — | yes |
+| Aaron Gordon | 14.56 | 29.15 | 424.4 | Probable | yes |
+| Spencer Jones | 8.19 | 28.85 | 236.3 | Questionable | yes |
+| Bruce Brown | 7.20 | 25.90 | 186.6 | — | moves up |
+| Jalen Pickett | 4.73 | 15.25 | 72.1 | — | moves up |
+
+```
+                 everyone    without Out/Doubtful    missing_value
+DEN (home)        16.4773                 11.5952           4.8821
+MIL (away)        11.8532                 12.3136          -0.4604
+
+diff_roster_value  = 11.5952 - 12.3136   = -0.7184
+diff_missing_value =  4.8821 - (-0.4604) =  5.3425
+```
+
+With everyone fit, Denver's roster would have been 4.62 better. Without Jokić and Johnson, it
+was slightly the weaker of the two.
+
+Milwaukee's `missing_value` is negative because the replacement was worth more than the player
+who was out: the top 8 is ranked on minutes, not value, so that can happen.
+
+Both numbers are kept because they say different things. `diff_roster_value` is how strong the
+available players are. `diff_missing_value` is how far that is from the team that earned the
+season's results, which Elo and the form features still describe at full strength.
