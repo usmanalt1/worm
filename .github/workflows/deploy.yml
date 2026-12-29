@@ -33,3 +33,10 @@ jobs:
           source: .
           region: europe-west2
           flags: --memory=2Gi --cpu=2 --timeout=900 --allow-unauthenticated
+
+      # The poller is a separate Cloud Run job on the same image, so it needs moving too.
+      - name: Update the live scores job
+        run: |
+          image=$(gcloud run services describe nba-api --project nba-ua-prod --region europe-west2 \
+            --format='value(spec.template.spec.containers[0].image)')
+          gcloud run jobs update live-scores-poller --project nba-ua-prod --region europe-west2 --image "$image"
