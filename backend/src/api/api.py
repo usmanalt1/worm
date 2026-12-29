@@ -17,6 +17,7 @@ from api.db_api import router as db_router
 from api.model_api import router as model_router
 from api.analytics_api import router as analytics_router
 from api.llm_api import router as llm_router
+from api.live_api import router as live_router
 from services.db.service import Service
 from app.models import DimPlayers
 from ninja_jwt.controller import NinjaJWTDefaultController
@@ -37,6 +38,7 @@ api.add_router("/nba/db/", db_router)
 api.add_router("/nba/model/", model_router)
 api.add_router("/nba/analytics/", analytics_router)
 api.add_router("/nba/llm/", llm_router)
+api.add_router("/nba/live/", live_router)
 
 class NBADataResponseSchema(Schema):
     success: bool

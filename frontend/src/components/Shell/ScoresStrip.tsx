@@ -2,10 +2,12 @@ import { useMemo, useState } from 'react';
 import { usePredictionHistory } from '../../context/predictionHistoryContext';
 import { useTeamResolver } from '../../context/TeamColoursProvider';
 import { useLatestGames, type LatestGame } from '../../hooks/useLatestGames';
+import { useLiveScores } from '../../hooks/useLiveScores';
 import { useStatsSeason } from '../../hooks/useStatsSeason';
 import { nextSlate, parseAwayTeam, shortDate, todayIso } from '../../utils/predictions';
 import type { Prediction } from '../../types/predictions';
 import { BoxScore } from './BoxScore';
+import { LiveGames } from './LiveGames';
 import { PredictionModal } from './PredictionModal';
 import classes from './ScoresStrip.module.css';
 
@@ -21,6 +23,7 @@ export function ScoresStrip() {
     const { graded, upcoming, loading: predictionsLoading } = usePredictionHistory();
     const season = useStatsSeason();
     const { games, loading: gamesLoading } = useLatestGames(season);
+    const liveScores = useLiveScores();
     const [openGameId, setOpenGameId] = useState<string | null>(null);
     const [openPick, setOpenPick] = useState<Prediction | null>(null);
     const resolveTeam = useTeamResolver();
@@ -28,16 +31,33 @@ export function ScoresStrip() {
 
     const finals = useMemo(() => latestDay(games), [games]);
     const callsById = useMemo(() => new Map(graded.map((game) => [game.game_id, game])), [graded]);
-    const slate = nextSlate(upcoming);
+    const picksById = useMemo(() => new Map(upcoming.map((game) => [game.game_id, game])), [upcoming]);
+    // Once the nightly pipeline loads a game, its box-score version replaces the live one.
+    const loadedIds = new Set(games.map((game) => game.game_id));
+    const started = liveScores.filter((game) => !loadedIds.has(game.game_id));
+    const inProgress = started.filter((game) => !game.is_final);
+    const justFinished = started.filter((game) => game.is_final);
+    const startedIds = new Set(started.map((game) => game.game_id));
+    const slate = nextSlate(upcoming).filter((game) => !startedIds.has(game.game_id));
     const slateDay = slate[0]?.game_date.slice(0, 10) ?? null;
     const loading = predictionsLoading || gamesLoading;
 
-    if (!loading && finals.length === 0 && slate.length === 0) return null;
+    if (!loading && finals.length === 0 && slate.length === 0 && started.length === 0) return null;
 
     return (
         <section aria-label="Scores and picks" className={classes.strip}>
             <div className={classes.inner}>
                 {loading && <span className={classes.muted}>Loading games…</span>}
+
+                <LiveGames label="Live" games={inProgress} picksById={picksById} onOpenPick={setOpenPick} />
+                {justFinished.length > 0 && (
+                    <LiveGames
+                        label={`Final · ${shortDate(justFinished[0].game_date)}`}
+                        games={justFinished}
+                        picksById={picksById}
+                        onOpenPick={setOpenPick}
+                    />
+                )}
 
                 {finals.length > 0 && (
                     <>

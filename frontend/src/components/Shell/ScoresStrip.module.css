@@ -48,6 +48,10 @@
   color: var(--strip-muted);
 }
 
+.clock {
+  color: var(--strip-good);
+}
+
 .winner {
   color: var(--strip-text);
   font-weight: 600;

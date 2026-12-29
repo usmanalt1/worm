@@ -55,7 +55,7 @@ export function Home() {
                     )}
                 </article>
 
-                <aside style={{ flex: '1 1 320px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 32 }}>
+                <aside className="scroll-y home-aside" style={{ flex: '1 1 320px', minWidth: 0, display: 'flex', flexDirection: 'column', gap: 32, alignSelf: 'flex-start' }}>
                     <HomeSlate tonight={tonight} lastNight={lastNight} loading={loading} />
                     <HomeStandouts players={standouts} />
                 </aside>

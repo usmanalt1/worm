@@ -202,3 +202,13 @@ code {
 .scroll-y:hover::-webkit-scrollbar-thumb {
   background: var(--rule);
 }
+
+/* Desktop only: below this the aside can wrap under the article, where it should run full length. */
+@media (min-width: 1025px) {
+  .home-aside {
+    max-height: 720px;
+  }
+  .home-aside > * {
+    flex-shrink: 0;
+  }
+}

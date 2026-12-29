@@ -15,7 +15,7 @@ services:
       retries: 10
 
   postgres-host:
-    image: postgres
+    image: postgres:18
     environment:
       POSTGRES_USER: admin
       POSTGRES_PASSWORD: admin
@@ -23,6 +23,7 @@ services:
     ports:
       - "5432:5432"
     volumes:
+      - pgdata:/var/lib/postgresql
       - ./docker/postgres/init.sh:/docker-entrypoint-initdb.d/init.sh
     healthcheck:
       test: ["CMD", "pg_isready", "-U", "admin"]
@@ -37,6 +38,8 @@ services:
       - .env
     depends_on:
       mysql-host:
+        condition: service_healthy
+      postgres-host:
         condition: service_healthy
     ports:
       - "8000:8000"
@@ -113,4 +116,8 @@ services:
     ports:
       - "6379:6379"
     container_name: redis
-    
+
+volumes:
+  pgdata:
+    external: true
+    name: 32cb3969e6ed66b3cb5ff51946bd02befbcc3c36bfeb7a4465efdc719cf6206a
