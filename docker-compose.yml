@@ -111,6 +111,23 @@ services:
     restart: unless-stopped
 
 
+  live-poller:
+    build:
+      context: .
+      dockerfile: docker/backend.Dockerfile
+    command: sh -c "while true; do python backend/src/manage.py poll_live_scores; sleep 900; done"
+    init: true
+    env_file:
+      - .env
+    depends_on:
+      - redis
+    volumes:
+      - type: bind
+        source: .
+        target: /nba_app
+    container_name: live_poller
+    restart: unless-stopped
+
   redis:
     image: redis:latest
     ports:
