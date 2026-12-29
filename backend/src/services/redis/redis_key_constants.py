@@ -2,6 +2,8 @@ LOGISTIC_REGRESSION_MODEL = "logistic_regression_model"
 RANDOM_FOREST_MODEL = "random_forest_model"
 LAST_RUN = "last_run"
 TEAM_COLOURS = "team_colours"
+LIVE_SCORES = "live_scores_v2"
+LIVE_POLLER_LOCK = "live_poller_lock"
 
 
 def model_run_cache_key(strategy: str, season: str, season_type: str) -> str:
